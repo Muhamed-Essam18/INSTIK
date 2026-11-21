@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
 import {
   INVITE_LIFETIME_DAYS,
+  creatorHostPath,
   creatorPath,
+  creatorUploadPath,
+  creatorVideoEditPath,
+  creatorVideoPath,
+  creatorVideosPath,
   invitePath,
+  muxWebhookPath,
   ownerCreatorsPath,
+  ownerCreatorPath,
+  ownerEarningsPath,
+  ownerAccessPath,
+  ownerRequestsPath,
+  ownerReviewVideoPath,
+  ownerWaitingPath,
   ownerPath,
   billingPortalPath,
   billingReturnPath,
@@ -85,6 +97,25 @@ describe("creator programme paths", () => {
     expect(creatorPath()).toBe("/creator");
     expect(ownerPath()).toBe("/owner");
     expect(ownerCreatorsPath()).toBe("/owner/creators");
+    expect(ownerReviewVideoPath("v1")).toBe("/owner/review/v1");
+    expect(ownerWaitingPath()).toBe("/owner/waiting");
+    expect(ownerCreatorPath("u1")).toBe("/owner/creators/u1");
+    expect(ownerEarningsPath()).toBe("/owner/earnings");
+    expect(ownerEarningsPath("2026-11")).toBe("/owner/earnings?month=2026-11");
+    expect(ownerAccessPath()).toBe("/owner/access");
+    expect(ownerRequestsPath()).toBe("/owner/requests");
     expect(INVITE_LIFETIME_DAYS).toBe(7);
+  });
+});
+
+describe("creator panel paths", () => {
+  it("builds the upload, videos, video, edit, host and webhook paths", () => {
+    expect(creatorUploadPath()).toBe("/creator/upload");
+    expect(creatorVideosPath()).toBe("/creator/videos");
+    expect(creatorVideosPath("changes")).toBe("/creator/videos?status=changes");
+    expect(creatorVideoPath("v1")).toBe("/creator/videos/v1");
+    expect(creatorVideoEditPath("v1")).toBe("/creator/videos/v1/edit");
+    expect(creatorHostPath()).toBe("/creator/host");
+    expect(muxWebhookPath()).toBe("/api/mux/webhook");
   });
 });

@@ -1,10 +1,11 @@
 import { generateKeyPairSync, createVerify } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ env: vi.fn() }));
 vi.mock("@/lib/env", () => ({ env: mocks.env }));
 
-import { issuePlaybackTokens, signPlaybackTokens, signTokens, tokenLifetimeSeconds } from "@/lib/billing/playback";
+import { issuePlaybackTokens, signPreviewTokens, signTokens, tokenLifetimeSeconds } from "@/lib/billing/playback";
 
 const { publicKey, privateKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const pem = privateKey.export({ type: "pkcs8", format: "pem" }).toString();
@@ -52,7 +53,7 @@ describe("signTokens", () => {
   });
 });
 
-describe("issuePlaybackTokens", () => {
+describe("issuePlaybackTokens (the learner watch page, after the access check)", () => {
   const video = { playbackId: "pb123", durationSeconds: 500 };
 
   it("signs a Mux video whatever its access label: a free upload has a signed playback id too", () => {
@@ -87,14 +88,41 @@ describe("issuePlaybackTokens", () => {
   });
 });
 
-describe("signPlaybackTokens", () => {
-  const video = { playbackId: "pb123", durationSeconds: 500 };
+describe("signPreviewTokens (owner review and a creator's own video)", () => {
+  it("signs all three tokens for the video's own playback id, whatever the access", () => {
+    const tokens = signPreviewTokens({ playbackId: "pb123", durationSeconds: 500 }, now)!;
+    expect(decode(tokens.playback).payload).toMatchObject({ sub: "pb123", aud: "v" });
+    expect(decode(tokens.thumbnail).payload).toMatchObject({ sub: "pb123", aud: "t" });
+    expect(decode(tokens.storyboard).payload).toMatchObject({ sub: "pb123", aud: "s" });
+    for (const token of Object.values(tokens)) expect(verifies(token)).toBe(true);
+  });
 
-  it("returns the tokens, or null when none are needed or none could be made", () => {
-    const tokens = signPlaybackTokens(video, now);
-    expect(tokens && verifies(tokens.playback)).toBe(true);
-    expect(signPlaybackTokens({ ...video, playbackId: "sample-clip" }, now)).toBeNull();
+  it("returns null for no playback id, the sample clip or missing signing settings, and logs the missing settings", () => {
+    expect(signPreviewTokens({ playbackId: null }, now)).toBeNull();
+    expect(signPreviewTokens({ playbackId: "sample-clip" }, now)).toBeNull();
+    expect(logged).not.toHaveBeenCalled();
     mocks.env.mockReturnValue({});
-    expect(signPlaybackTokens(video, now)).toBeNull();
+    expect(signPreviewTokens({ playbackId: "pb123" }, now)).toBeNull();
+    expect(logged).toHaveBeenCalledWith("[playback] no token issued", expect.objectContaining({ reason: "no-signing-key" }));
+  });
+});
+
+describe("who may call which signer", () => {
+  const read = (file: string) => readFileSync(file, "utf8");
+  const users = (name: string) =>
+    ["src/components/screens/OwnerReviewScreen.tsx", "src/app/(creator)/creator/videos/[id]/page.tsx", "src/components/screens/WatchScreen.tsx"].filter((f) => read(f).includes(name));
+
+  it("only the owner review screen and a creator's own video page use the preview signer", () => {
+    expect(users("signPreviewTokens")).toEqual(["src/components/screens/OwnerReviewScreen.tsx", "src/app/(creator)/creator/videos/[id]/page.tsx"]);
+  });
+
+  it("the learner watch page issues tokens only after the access check, and never uses the preview signer", () => {
+    expect(users("issuePlaybackTokens")).toEqual(["src/components/screens/WatchScreen.tsx"]);
+    expect(read("src/components/screens/WatchScreen.tsx")).toMatch(/requireVideoAccess[\s\S]*issuePlaybackTokens/);
+  });
+
+  it("the review screen requires an owner and the creator page requires the creator before signing", () => {
+    expect(read("src/components/screens/OwnerReviewScreen.tsx")).toMatch(/requireOwner[\s\S]*signPreviewTokens/);
+    expect(read("src/app/(creator)/creator/videos/[id]/page.tsx")).toMatch(/requireCreator[\s\S]*getOwnPlayback[\s\S]*signPreviewTokens/);
   });
 });

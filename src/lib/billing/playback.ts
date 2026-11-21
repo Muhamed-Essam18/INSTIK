@@ -24,7 +24,7 @@ function sign(payload: Record<string, unknown>, keyId: string, privateKeyPem: st
   return `${header}.${body}.${b64url(signature)}`;
 }
 
-/** Signs the three tokens with the given key. Exported for tests; the app calls `signPlaybackTokens`. */
+/** Signs the three tokens with the given key. Exported for tests; the app calls `issuePlaybackTokens`. */
 export function signTokens(
   playbackId: string,
   durationSeconds: number,
@@ -77,12 +77,16 @@ export function issuePlaybackTokens(
   }
 }
 
-/** Tokens for a Mux video, or null when none are needed or none could be made. Prefer `issuePlaybackTokens`, which says which. */
-export function signPlaybackTokens(
-  video: { playbackId?: string; durationSeconds: number },
+/**
+ * Tokens for an owner reviewing a video or a creator watching their own, or null when none are needed or none could be made (the failure
+ * is logged by `issuePlaybackTokens`). Callers must already have checked who is asking: only the owner review screen and the creator's own
+ * video page may call this. Learners go through the access rule on the watch page and then `issuePlaybackTokens`.
+ */
+export function signPreviewTokens(
+  video: { playbackId?: string | null; durationSeconds?: number | null },
   now: Date = new Date(),
   context: { videoSlug?: string } = {},
 ): PlaybackTokens | null {
-  const outcome = issuePlaybackTokens(video, now, context);
+  const outcome = issuePlaybackTokens({ playbackId: video.playbackId ?? undefined, durationSeconds: video.durationSeconds ?? 0 }, now, context);
   return outcome.status === "tokens" ? outcome.tokens : null;
 }
