@@ -4,9 +4,8 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { SignInForm } from "@/components/onboarding/SignInForm";
 import { PageFallback } from "@/components/screens/PageFallback";
-import { sanitiseReturnTo } from "@/lib/auth/return-to";
-import { defaultLanguage } from "@/lib/languages";
-import { libraryPath, onboardingPath } from "@/lib/routes";
+import { signedInDestination } from "@/lib/auth/signed-in-redirect";
+import { onboardingPath } from "@/lib/routes";
 import { getLearner } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Sign in · Instik", robots: { index: false } };
@@ -15,8 +14,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 /** Reads the query string and the session, so it renders behind a Suspense boundary. */
 async function SignInContent({ searchParams }: { searchParams: SearchParams }) {
-  const { returnTo: raw } = await searchParams;
-  const returnTo = sanitiseReturnTo(raw, libraryPath(defaultLanguage.slug));
+  const returnTo = signedInDestination(await searchParams);
   if (await getLearner()) redirect(returnTo);
 
   return (

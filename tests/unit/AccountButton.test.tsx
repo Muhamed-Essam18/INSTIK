@@ -25,6 +25,31 @@ afterEach(cleanup);
 const button = () => screen.getByRole("button", { name: "Your account" });
 const open = () => fireEvent.click(button());
 
+describe("AccountButton photo", () => {
+  const photo = "https://lh3.googleusercontent.com/a/photo=s96-c";
+
+  it("shows the photo with alt text and a fixed size instead of the initial", () => {
+    render(<AccountButton initial="A" image={photo} />);
+    const img = screen.getByAltText("Your profile photo");
+    expect(img.getAttribute("width")).toBe("44");
+    expect(img.getAttribute("height")).toBe("44");
+    expect(button().textContent).toBe("");
+  });
+
+  it("shows the initial when there is no photo", () => {
+    render(<AccountButton initial="A" image={null} />);
+    expect(screen.queryByAltText("Your profile photo")).toBeNull();
+    expect(button().textContent).toBe("A");
+  });
+
+  it("falls back to the initial when the photo fails to load", () => {
+    render(<AccountButton initial="A" image={photo} />);
+    fireEvent.error(screen.getByAltText("Your profile photo"));
+    expect(screen.queryByAltText("Your profile photo")).toBeNull();
+    expect(button().textContent).toBe("A");
+  });
+});
+
 describe("AccountButton", () => {
   it("shows the initial and starts closed", () => {
     render(<AccountButton initial="A" />);

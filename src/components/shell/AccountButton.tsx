@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { signOutAction } from "@/lib/auth/actions";
@@ -12,8 +13,19 @@ const itemClass =
   "flex min-h-11 w-full items-center rounded-sm px-space-3 text-left text-body text-ink no-underline hover:bg-coral-tint hover:text-ink focus-visible:bg-coral-tint";
 
 /** The account button and its small menu: the panels for the person's role, Settings and Sign out. */
-export function AccountButton({ initial, panels = [] }: { initial: string; panels?: PanelLink[] }) {
+export function AccountButton({
+  initial,
+  image = null,
+  panels = [],
+}: {
+  initial: string;
+  image?: string | null;
+  panels?: PanelLink[];
+}) {
   const [open, setOpen] = useState(false);
+  // The photo is shown until it fails to load (then the initial); a different photo gets a fresh try.
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const showImage = image !== null && image !== "" && image !== failedImage;
   const menuId = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -81,9 +93,20 @@ export function AccountButton({ initial, panels = [] }: { initial: string; panel
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((o) => !o)}
-        className="flex size-11 items-center justify-center rounded-pill bg-ink text-body font-semibold text-cream"
+        className="flex size-11 items-center justify-center overflow-hidden rounded-pill bg-ink text-body font-semibold text-cream"
       >
-        <span aria-hidden="true">{initial}</span>
+        {showImage ? (
+          <Image
+            src={image}
+            alt="Your profile photo"
+            width={44}
+            height={44}
+            className="size-11 object-cover"
+            onError={() => setFailedImage(image)}
+          />
+        ) : (
+          <span aria-hidden="true">{initial}</span>
+        )}
       </button>
       {open && (
         <div

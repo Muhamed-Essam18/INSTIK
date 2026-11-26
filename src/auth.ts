@@ -57,6 +57,15 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
       }),
     ],
     pages: { signIn: "/sign-in", verifyRequest: "/sign-in/check-email", error: "/sign-in/error" },
+    events: {
+      // The adapter stores the photo only when the account is created; keep it current at every Google sign-in.
+      async signIn({ user, account, profile }) {
+        const picture = account?.provider === "google" ? profile?.picture : undefined;
+        if (user.id && typeof picture === "string" && picture !== user.image) {
+          await db().user.update({ where: { id: user.id }, data: { image: picture } });
+        }
+      },
+    },
     callbacks: {
       session({ session, user }) {
         session.user.id = user.id;
