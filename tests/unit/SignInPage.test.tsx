@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("@/components/onboarding/SignInForm", () => ({ SignInForm: () => <div>form</div> }));
 
-import SignInPage from "@/app/(shell)/sign-in/page";
+import SignInPage from "@/app/(app)/(shell)/sign-in/page";
 
 afterEach(cleanup);
 beforeEach(() => mocks.getLearner.mockReset());

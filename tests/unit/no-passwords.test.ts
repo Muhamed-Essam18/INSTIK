@@ -11,9 +11,9 @@ function sourceFiles(path: string): string[] {
 }
 
 const files = [
-  "src/app/(shell)/onboarding",
-  "src/app/(shell)/sign-in",
-  "src/app/(shell)/settings",
+  "src/app/(app)/(shell)/onboarding",
+  "src/app/(app)/(shell)/sign-in",
+  "src/app/(app)/(shell)/settings",
   "src/components/onboarding",
   "src/components/settings",
   "src/components/shell/AccountButton.tsx",

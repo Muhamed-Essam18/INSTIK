@@ -5,7 +5,7 @@ const mocks = vi.hoisted(() => ({ requestEmailLink: vi.fn() }));
 vi.mock("@/lib/auth/actions", () => ({ requestEmailLink: mocks.requestEmailLink }));
 
 import { ResendLink } from "@/components/onboarding/ResendLink";
-import CheckEmailPage from "@/app/(shell)/sign-in/check-email/page";
+import CheckEmailPage from "@/app/(app)/(shell)/sign-in/check-email/page";
 
 beforeEach(() => {
   vi.useFakeTimers();

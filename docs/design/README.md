@@ -12,6 +12,8 @@ These files are the approved designs from the Instik — MVP screens canvas, one
 | Progress.dc.html | Hours, roadmap and rhythm |
 | Host.dc.html | Host page |
 | Pricing.dc.html | Pricing |
+| NavDesktop.dc.html | Sidebar navigation (wide screens), with the Hours card and account; replaces the per-page headers |
+| NavPhone.dc.html | Phone navigation: slim top bar and bottom tab bar |
 
 Sample content (host names, video titles, Arabic lines) and bracketed placeholders ([PRICE], [~X hours]) are not final.
 

@@ -131,3 +131,5 @@ this spec; later specs add `content/<language>/...` beside it.
 ## Complexity Tracking
 
 No constitution violations to justify.
+
+> Note (spec 12): the headers described here were replaced by the shared navigation in specs/012-navigation-redesign.

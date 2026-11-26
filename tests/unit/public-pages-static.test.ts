@@ -11,10 +11,10 @@ function sourceFiles(path: string): string[] {
 }
 
 const publicSources = [
-  "src/app/(marketing)",
+  "src/app/(app)/(marketing)",
   "src/components/marketing",
-  "src/app/(shell)/learn/[language]/page.tsx",
-  "src/app/(shell)/learn/[language]/hosts",
+  "src/app/(app)/(shell)/learn/[language]/page.tsx",
+  "src/app/(app)/(shell)/learn/[language]/hosts",
   "src/components/screens/LibraryScreen.tsx",
   "src/components/screens/HostScreen.tsx",
   "src/components/library",

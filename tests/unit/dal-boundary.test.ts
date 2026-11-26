@@ -89,6 +89,6 @@ describe("the Data Access Layer boundary", () => {
     const importers = files
       .filter((f) => /content\/creator-reads["']/.test(readFileSync(f, "utf8")))
       .map(rel);
-    expect(importers.filter((f) => f.startsWith("src/components/") || f.startsWith("src/app/(shell)/"))).toEqual([]);
+    expect(importers.filter((f) => f.startsWith("src/components/") || f.startsWith("src/app/(app)/(shell)/"))).toEqual([]);
   });
 });

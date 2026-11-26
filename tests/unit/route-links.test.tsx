@@ -1,15 +1,16 @@
 import { cleanup, render } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { ShellFrame } from "@/components/shell/ShellFrame";
+import { AppFrame } from "@/components/shell/AppFrame";
+import MarketingLayout from "@/app/(app)/(marketing)/layout";
+import ShellLayout from "@/app/(app)/(shell)/layout";
 import { getHosts, getVideos } from "@/lib/content";
 import { languages } from "@/lib/languages";
 
-import Landing from "@/app/(marketing)/page";
-import About from "@/app/(marketing)/about/page";
-import Pricing from "@/app/(marketing)/pricing/page";
-import Privacy from "@/app/(marketing)/privacy/page";
-import { MarketingFrame } from "@/components/marketing/MarketingFrame";
+import Landing from "@/app/(app)/(marketing)/page";
+import About from "@/app/(app)/(marketing)/about/page";
+import Pricing from "@/app/(app)/(marketing)/pricing/page";
+import Privacy from "@/app/(app)/(marketing)/privacy/page";
 import { LibraryScreen } from "@/components/screens/LibraryScreen";
 import { WatchScreen } from "@/components/screens/WatchScreen";
 import { DoneScreen } from "@/components/screens/DoneScreen";
@@ -102,7 +103,7 @@ vi.mock("@/lib/billing/subscription", () => ({
   }),
   requireVideoAccess: async () => ({ ok: true }),
 }));
-// The marketing call to action and log-in link read the session on the server; here they are the signed-out links.
+// The marketing call to action reads the session on the server; here they are the signed-out links.
 vi.mock("@/components/marketing/StartLink", () => ({
   StartCta: ({ className, children }: { className: string; children: React.ReactNode }) => (
     <a href="/onboarding" className={className}>
@@ -110,13 +111,13 @@ vi.mock("@/components/marketing/StartLink", () => ({
     </a>
   ),
 }));
-vi.mock("@/components/marketing/LogInSlot", () => ({ LogInSlot: () => <a href="/sign-in">Log in</a> }));
 // The user slot reads the session on the server; here it is the signed-out link the header would show.
 vi.mock("@/components/shell/UserSlot", () => ({ UserSlot: () => <a href="/sign-in">Sign in</a> }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.value, useRouter: () => ({ push: () => {}, refresh: () => {} }), useSearchParams: () => new URLSearchParams(), notFound: () => { throw new Error("notFound"); } }));
 
 afterEach(cleanup);
 
+const marketingPaths = new Set(["/", "/pricing", "/about", "/privacy"]);
 const slug = "arabic-egyptian";
 const params = <T extends object>(value: T) => ({ params: Promise.resolve(value) });
 
@@ -150,13 +151,16 @@ const pages: Record<string, () => ReactElement | Promise<ReactElement>> = {
   ),
 };
 
-const marketingPaths = new Set(["/", "/pricing", "/about", "/privacy"]);
 
 async function hrefsOn(path: string): Promise<string[]> {
   pathname.value = path;
   const page = await pages[path]();
-  const Frame = marketingPaths.has(path) ? MarketingFrame : ShellFrame;
-  const { container } = render(<Frame>{page}</Frame>);
+  const Layout = marketingPaths.has(path) ? MarketingLayout : ShellLayout;
+  const { container } = render(
+    <AppFrame>
+      <Layout>{page}</Layout>
+    </AppFrame>,
+  );
   // Anchors and query strings point at the same page, so only the path is compared.
   const hrefs = [...container.querySelectorAll("a[href]")].map((a) => a.getAttribute("href")!.split(/[?#]/)[0] || "/");
   cleanup();

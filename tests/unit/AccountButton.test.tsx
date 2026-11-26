@@ -25,6 +25,38 @@ afterEach(cleanup);
 const button = () => screen.getByRole("button", { name: "Your account" });
 const open = () => fireEvent.click(button());
 
+describe("AccountButton in the sidebar", () => {
+  it("shows the name beside the photo, truncated, and names the button with it", () => {
+    render(<AccountButton initial="M" name="Muhamed Essam" image="https://lh3.googleusercontent.com/a/p" />);
+    const b = screen.getByRole("button", { name: "Your account, Muhamed Essam" });
+    expect(b.textContent).toBe("Muhamed Essam");
+    expect(b.querySelector("span.truncate")).not.toBeNull();
+    expect(b.className).toContain("min-h-11");
+  });
+
+  it("opens the menu upward so it is not cut off at the bottom of the screen", () => {
+    render(<AccountButton initial="M" name="Muhamed Essam" menuPlacement="above" />);
+    fireEvent.click(screen.getByRole("button", { name: /Your account/ }));
+    expect(screen.getByRole("menu").className).toContain("bottom-full");
+    expect(screen.getByRole("menu").className).not.toContain("top-full");
+  });
+
+  it("opens the menu below by default, as in the phone top bar", () => {
+    render(<AccountButton initial="M" />);
+    open();
+    expect(screen.getByRole("menu").className).toContain("top-full");
+  });
+
+  it("still closes on Escape and returns focus to the button", () => {
+    render(<AccountButton initial="M" name="Muhamed Essam" menuPlacement="above" />);
+    const b = screen.getByRole("button", { name: /Your account/ });
+    fireEvent.click(b);
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(document.activeElement).toBe(b);
+  });
+});
+
 describe("AccountButton photo", () => {
   const photo = "https://lh3.googleusercontent.com/a/photo=s96-c";
 
