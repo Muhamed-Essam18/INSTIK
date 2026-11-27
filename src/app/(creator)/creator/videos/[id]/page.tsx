@@ -10,7 +10,10 @@ import { VersionUpload } from "@/components/creator/VersionUpload";
 import { PageFallback } from "@/components/screens/PageFallback";
 import { getOwnPlayback, getOwnVideo, listStatusHistory } from "@/lib/content/creator-reads";
 import { stageLabel, stages, topicLabel, topics, type StageSlug, type TopicSlug } from "@/lib/content/taxonomy";
-import { historyItems } from "@/lib/creator/list";
+import { historyItems, mergeHistory, thumbnailHistoryItems } from "@/lib/creator/list";
+import { ThumbnailField } from "@/components/thumbnails/ThumbnailField";
+import { thumbnailFilesEnabled } from "@/lib/thumbnails/file-store";
+import { thumbnailService } from "@/lib/thumbnails/instance";
 import { canDelete, canEditDetails, canUploadNewVersion, displayStatus } from "@/lib/creator/rules";
 import { signPreviewTokens } from "@/lib/billing/playback";
 import { uploadsEnabled } from "@/lib/mux/client";
@@ -30,10 +33,10 @@ async function VideoScreen({ params }: Params) {
   const actor = await requireCreator(creatorVideoPath(id));
   const video = await getOwnVideo(actor, id);
   if (!video) notFound(); // another creator's video, a deleted one and a missing one all look the same
-  const [history, playback] = await Promise.all([listStatusHistory(actor, id), getOwnPlayback(actor, id)]);
+  const [history, playback, thumbnailEvents] = await Promise.all([listStatusHistory(actor, id), getOwnPlayback(actor, id), thumbnailService().history(actor, id)]);
   const now = new Date();
   const display = displayStatus(video, now);
-  const items = historyItems(history ?? []);
+  const items = mergeHistory(historyItems(history ?? []), thumbnailHistoryItems(thumbnailEvents ?? [], actor.id));
   const tokens = playback ? signPreviewTokens(playback) : null;
   const meta = [stageText(video.proposedStage ?? video.stage), topicText(video.topic), minutes(video.durationSeconds)].filter(Boolean).join(" · ");
   // The note shown is the latest history entry's note, and none when that entry has none.
@@ -63,6 +66,20 @@ async function VideoScreen({ params }: Params) {
           <p className="m-0 text-body-lg text-ink">{note}</p>
         </section>
       )}
+
+      <section className="rounded-lg border border-hairline bg-paper p-space-6">
+        <ThumbnailField
+          videoId={video.id}
+          title={video.title.trim() || "Your video"}
+          shown={video.thumbnail}
+          saved={video.thumbnailImages.creator}
+          waiting={video.thumbnailImages.waiting}
+          live={video.status === "APPROVED"}
+          declineNote={video.thumbnailDeclineNote}
+          enabled={thumbnailFilesEnabled()}
+          paused={actor.paused === true}
+        />
+      </section>
 
       {video.pendingFailure && !changes && (
         <p role="alert" className="m-0 text-body text-coral-text">

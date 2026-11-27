@@ -93,17 +93,17 @@ describe("VersionUpload", () => {
     renderIt();
     fireEvent.click(screen.getByRole("button", { name: "Submit for review" }));
     expect(await screen.findByText("Please tick every item in the list before you submit.")).toBeTruthy();
-    expect(actions.submitVideo).toHaveBeenCalledWith({ videoId: "v1", details, checklist: [false, false, false, false, false] });
+    expect(actions.submitVideo).toHaveBeenCalledWith({ videoId: "v1", details, checklist: [false, false, false, false, false, false] });
     expect(nav.refresh).not.toHaveBeenCalled();
   });
 
-  it("submits the stored details with all five items ticked and refreshes the page", async () => {
+  it("submits the stored details with all six items ticked and refreshes the page", async () => {
     actions.submitVideo.mockResolvedValue({ ok: true, videoId: "v1", completed: true });
     renderIt();
     tickAll();
     fireEvent.click(screen.getByRole("button", { name: "Submit for review" }));
     await waitFor(() => expect(nav.refresh).toHaveBeenCalledTimes(1));
-    expect(actions.submitVideo).toHaveBeenCalledWith({ videoId: "v1", details, checklist: [true, true, true, true, true] });
+    expect(actions.submitVideo).toHaveBeenCalledWith({ videoId: "v1", details, checklist: [true, true, true, true, true, true] });
   });
 
   it("asks for a new-version link, never a first-upload link", async () => {

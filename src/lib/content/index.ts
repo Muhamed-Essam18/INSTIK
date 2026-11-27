@@ -1,9 +1,10 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { getLanguageBySlug } from "@/lib/languages";
+import { learnerThumbnails } from "@/lib/thumbnails/select";
 import { buildGlossaryIndex, linkWords, type GlossaryIndex } from "./glossary-link";
-import { toGlossaryEntry, toHost, toTranscriptLines, toVideoOrNull, type PublicHost } from "./mappers";
-import type { Glossary, Video } from "./schema";
+import { toGlossaryEntry, toHost, toTranscriptLines, toVideoOrNull, type LearnerVideo, type PublicHost } from "./mappers";
+import type { Glossary } from "./schema";
 import { stageOrder } from "./taxonomy";
 import type { TranscriptLine, TranscriptView } from "./transcript";
 
@@ -16,24 +17,32 @@ export const approvedOnly = { status: "APPROVED", deletedAt: null } as const;
 
 type VideoRowIn = Parameters<typeof toVideoOrNull>[0];
 /** Maps rows to learner videos, leaving out any row that cannot be shown. */
-const toVideos = (rows: readonly VideoRowIn[]): Video[] => rows.flatMap((row) => toVideoOrNull(row) ?? []);
+const toVideos = (rows: readonly VideoRowIn[]): LearnerVideo[] => rows.flatMap((row) => toVideoOrNull(row) ?? []);
 
 /** Languages are addressed by slug in URLs and stored by code; an unknown slug has no content. */
 const codeOf = (slug: string): string | undefined => getLanguageBySlug(slug)?.code;
 
-const byStageThenTitle = (a: Video, b: Video) =>
+const byStageThenTitle = (a: LearnerVideo, b: LearnerVideo) =>
   stageOrder(a.stage) - stageOrder(b.stage) || a.title.localeCompare(b.title);
 
-const withHost = { host: { select: { slug: true } } } as const;
+const withHost = { host: { select: { slug: true } }, ...learnerThumbnails } as const;
 
-export async function getVideos(language: string): Promise<Video[]> {
+export async function getVideos(language: string): Promise<LearnerVideo[]> {
   const languageCode = codeOf(language);
   if (!languageCode) return [];
   const rows = await db().video.findMany({ where: { languageCode, ...approvedOnly }, include: withHost });
   return toVideos(rows).sort(byStageThenTitle);
 }
 
-export async function getVideo(language: string, slug: string): Promise<Video | undefined> {
+/** What the frame route needs for one Approved video, or null for anything else (a missing video and a hidden one look the same). */
+export async function getVideoForFrame(videoId: string) {
+  return db().video.findFirst({
+    where: { id: videoId, ...approvedOnly },
+    select: { id: true, playbackId: true, durationSeconds: true, access: true, thumbnailMoment: true },
+  });
+}
+
+export async function getVideo(language: string, slug: string): Promise<LearnerVideo | undefined> {
   const languageCode = codeOf(language);
   if (!languageCode) return undefined;
   const row = await db().video.findFirst({ where: { languageCode, slug, ...approvedOnly }, include: withHost });
@@ -61,7 +70,7 @@ export async function getHost(language: string, slug: string): Promise<PublicHos
   return row ? toHost(row) : undefined;
 }
 
-export async function getVideosByHost(language: string, hostSlug: string): Promise<Video[]> {
+export async function getVideosByHost(language: string, hostSlug: string): Promise<LearnerVideo[]> {
   const languageCode = codeOf(language);
   if (!languageCode) return [];
   const rows = await db().video.findMany({

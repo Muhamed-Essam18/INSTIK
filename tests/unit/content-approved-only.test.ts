@@ -134,3 +134,29 @@ describe("a creator host", () => {
     expect((await getVideosByHost(slug, "mixed")).map((v) => v.slug)).toEqual(["live-one"]);
   });
 });
+
+describe("thumbnails (spec 13)", () => {
+  const code2 = "arz";
+  const id = `video-${code2}-${hidden}`;
+
+  it("a waiting image is never returned by any learner read, and the old picture stays", async () => {
+    contentDb.addThumbnail({ videoId: id, slot: "CREATOR", url: "https://blob/old.jpg" });
+    contentDb.addThumbnail({ videoId: id, slot: "WAITING", url: "https://blob/waiting.jpg" });
+    const video = await getVideo(slug, hidden);
+    expect(video?.thumbnail).toEqual({ kind: "creator", src: "https://blob/old.jpg" });
+    const everywhere = JSON.stringify([await getVideos(slug), await getLibraryVideos(slug), await getUpNextVideos(slug, others[0])]);
+    expect(everywhere).not.toContain("waiting.jpg");
+  });
+
+  it("a video with only a waiting image shows no picture of it", async () => {
+    contentDb.addThumbnail({ videoId: id, slot: "WAITING", url: "https://blob/waiting.jpg" });
+    expect(JSON.stringify(await getVideo(slug, hidden))).not.toContain("waiting.jpg");
+  });
+
+  it("images of a video that is not Approved are not read by any learner path", async () => {
+    contentDb.addThumbnail({ videoId: id, slot: "CREATOR", url: "https://blob/secret.jpg" });
+    contentDb.setStatus(code2, hidden, "IN_REVIEW");
+    expect(JSON.stringify([await getVideos(slug), await getLibraryVideos(slug)])).not.toContain("secret.jpg");
+    expect(await getVideo(slug, hidden)).toBeUndefined();
+  });
+});

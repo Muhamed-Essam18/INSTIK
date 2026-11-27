@@ -115,7 +115,7 @@ describe("resubmitting after changes were requested", () => {
 
   it("needs the checklist ticked again and the details complete, and then changes nothing", async () => {
     const t = setupUpload([changes({ pendingUploadId: "up-2", pendingAssetId: "as-2", pendingReadyAt: earlier })]);
-    const result = await t.service.submitVideo(creator("ann"), { videoId: "v1", details, checklist: [true, true, false, true, true] });
+    const result = await t.service.submitVideo(creator("ann"), { videoId: "v1", details, checklist: [true, true, false, true, true, true] });
     expect(result.ok).toBe(false);
     expect(statusOf(t, "v1")).toBe("CHANGES_REQUESTED");
     expect(t.videos.get("v1")).toMatchObject({ muxAssetId: "as-1", pendingAssetId: "as-2", submittedAt: null });

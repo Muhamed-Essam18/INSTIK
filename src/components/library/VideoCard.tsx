@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { LibraryVideo } from "@/lib/content/search";
+import { Thumbnail } from "@/components/thumbnails/Thumbnail";
 import { watchVideoPath } from "@/lib/routes";
 
 type Props = {
@@ -17,14 +18,7 @@ export function VideoCard({ languageSlug, video, tone = 0, locked = video.locked
       href={watchVideoPath(languageSlug, video.slug)}
       className="flex flex-col gap-space-3 rounded-lg bg-paper p-space-3 text-ink no-underline shadow-sm hover:text-ink"
     >
-      <span
-        className={`flex aspect-video flex-col items-start justify-between rounded-md p-2.5 ${
-          tone % 2 ? "bg-cream" : "bg-coral-tint"
-        }`}
-      >
-        <span aria-hidden="true" className="text-caption text-slate">
-          [Thumbnail]
-        </span>
+      <Thumbnail thumbnail={video.thumbnail ?? { kind: "none" }} title={video.title} tone={tone}>
         <span className="flex flex-wrap items-center gap-1.5">
           {locked ? (
             <span className="inline-flex items-center gap-1 rounded-pill bg-paper px-2.5 py-1 text-caption text-ink">
@@ -37,7 +31,7 @@ export function VideoCard({ languageSlug, video, tone = 0, locked = video.locked
           ) : null}
           <span className="rounded-pill bg-teal px-2.5 py-1 text-caption text-ink">{video.stageLabel}</span>
         </span>
-      </span>
+      </Thumbnail>
       <span className="flex flex-col gap-0.5 px-1 pb-1">
         <span className="text-[17px] leading-6 font-semibold">{video.title}</span>
         <span className="text-caption text-slate">

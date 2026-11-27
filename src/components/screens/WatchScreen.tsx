@@ -46,6 +46,7 @@ export async function WatchScreen({ params }: { params: Promise<{ language: stri
       <LockedVideo
         languageSlug={slug}
         title={video.title}
+        thumbnail={video.thumbnail}
         meta={`${stage} · ${formatLength(video.durationSeconds)} · ${languageName}`}
         host={host}
         firstHost={hosts[0]?.slug === host.slug}
@@ -82,6 +83,7 @@ export async function WatchScreen({ params }: { params: Promise<{ language: stri
             stageLabel={stage}
             libraryHref={libraryPath(slug)}
             playbackTokens={playbackTokens}
+            poster={video.thumbnail && video.thumbnail.kind !== "none" ? video.thumbnail.src : undefined}
           />
 
           <div className="flex flex-wrap items-start gap-space-6">

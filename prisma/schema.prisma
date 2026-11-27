@@ -42,24 +42,24 @@ enum Understood {
 
 // Auth.js models (standard adapter shape). There is deliberately no password column.
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String    @unique
-  emailVerified DateTime?
-  image         String?
-  createdAt     DateTime  @default(now())
+  id             String    @id @default(cuid())
+  name           String?
+  email          String    @unique
+  emailVerified  DateTime?
+  image          String?
+  createdAt      DateTime  @default(now())
   // Honest hours: the learner's IANA time zone (days are placed in it), and two personal settings.
-  timeZone      String?
-  remindersOn   Boolean   @default(false)
-  hourSound     Boolean   @default(false)
+  timeZone       String?
+  remindersOn    Boolean   @default(false)
+  hourSound      Boolean   @default(false)
   // Creator programme: learner (default) or creator. Owner is never stored; it comes from OWNER_EMAILS.
-  role          Role      @default(LEARNER)
+  role           Role      @default(LEARNER)
   // Creator programme: set by an owner to pause a creator (no uploads or submissions); null means active.
-  pausedAt      DateTime?
+  pausedAt       DateTime?
   // Spec 11: set while an owner has given this account full access by hand (history in AccessGrantEvent); null otherwise.
   manualAccessAt DateTime?
 
-  accounts        Account[]
+  accounts         Account[]
   sessions         Session[]
   languages        LearnerLanguage[]
   answers          ComprehensionAnswer[]
@@ -81,6 +81,8 @@ model User {
   countedAsCreator CountedView[]         @relation("CountedCreator")
   creatorEarnings  CreatorEarning[]      @relation("EarnedBy")
   payouts          Payout[]              @relation("PaidTo")
+  videoThumbnails  VideoThumbnail[]
+  thumbnailEvents  ThumbnailEvent[]
 }
 
 model Account {
@@ -319,39 +321,39 @@ model Host {
 
 // A video: everything about it except the file. Learner tables refer to it by languageCode + slug (no foreign key on purpose).
 model Video {
-  id              String      @id @default(cuid())
-  languageCode    String
-  slug            String
+  id                     String      @id @default(cuid())
+  languageCode           String
+  slug                   String
   // Empty until the creator types one; submit needs 1 to 120 characters (checked in code).
-  title           String      @default("")
-  titleArabic     String?
+  title                  String      @default("")
+  titleArabic            String?
   // The final stage, set by the owner in review (a slug from src/lib/content/taxonomy.ts, checked in code). Imported videos keep theirs.
-  stage           String?
+  stage                  String?
   // The stage the creator proposed (same slugs); the owner pre-fills the final stage from it.
-  proposedStage   String?
-  topic           String?
-  hostId          String
+  proposedStage          String?
+  topic                  String?
+  hostId                 String
   // At least 1 and at most 1,800 once set (checked in code); null until the video host has processed the file.
-  durationSeconds Int?
+  durationSeconds        Int?
   // Only the owner sets it; creators never choose.
-  access          VideoAccess @default(FULL)
-  playbackId      String?
-  status          VideoStatus @default(DRAFT)
-  sample          Boolean     @default(false)
+  access                 VideoAccess @default(FULL)
+  playbackId             String?
+  status                 VideoStatus @default(DRAFT)
+  sample                 Boolean     @default(false)
   // Shown to learners under the video; up to 1,000 characters (checked in code); needed to submit.
-  description     String?
+  description            String?
   // The current file at the video host: its direct upload and asset. Never sent to the browser.
-  muxUploadId     String?
-  muxAssetId      String?
+  muxUploadId            String?
+  muxAssetId             String?
   // Set by the video host notice when the current asset is ready.
-  assetReadyAt    DateTime?
+  assetReadyAt           DateTime?
   // Set when the creator submits; completes once the asset is ready. Cleared when the submission completes or fails.
-  submittedAt     DateTime?
-  checklistAcceptedAt DateTime?
+  submittedAt            DateTime?
+  checklistAcceptedAt    DateTime?
   // The owner's review checklist: keys stageFits, audio, realPeople, safe, transcript, each boolean (zod on read and write). Cleared on resubmission.
-  reviewChecks    Json        @default("{}")
+  reviewChecks           Json        @default("{}")
   // When the current first upload link was created ("Upload didn't finish" after 75 minutes with no asset).
-  uploadStartedAt DateTime?
+  uploadStartedAt        DateTime?
   // A new version while in CHANGES_REQUESTED: held apart from the current file until the creator resubmits.
   pendingUploadId        String?
   pendingAssetId         String?
@@ -361,14 +363,20 @@ model Video {
   pendingStartedAt       DateTime?
   // A plain message when the new version failed; up to 200 characters (checked in code); cleared when a new upload starts.
   pendingFailure         String?
+  // The owner's pick for the automatic frame, in whole seconds (0 to durationSeconds, checked in code); null means the default moment.
+  thumbnailMoment        Int?
+  // +1 on every change that can alter the picture shown; used as the v in addresses so caches never serve a stale picture.
+  thumbnailVersion       Int         @default(0)
   // Soft delete of a Draft: hidden everywhere, history kept.
-  deletedAt       DateTime?
-  createdAt       DateTime    @default(now())
-  updatedAt       DateTime    @updatedAt
+  deletedAt              DateTime?
+  createdAt              DateTime    @default(now())
+  updatedAt              DateTime    @updatedAt
 
-  host     Host                @relation(fields: [hostId], references: [id])
-  segments TranscriptSegment[]
-  events   VideoStatusEvent[]
+  host            Host                @relation(fields: [hostId], references: [id])
+  segments        TranscriptSegment[]
+  events          VideoStatusEvent[]
+  thumbnails      VideoThumbnail[]
+  thumbnailEvents ThumbnailEvent[]
 
   @@unique([languageCode, slug])
   @@index([languageCode, status])
@@ -678,4 +686,70 @@ model ContentRequest {
   closedAt    DateTime?
 
   @@index([status, createdAt])
+}
+
+// Which stored picture a thumbnail is. WAITING is a creator image on a live video that no owner has approved yet (never read by learner code).
+enum ThumbnailSlot {
+  CREATOR
+  OWNER
+  WAITING
+}
+
+enum ThumbnailEventKind {
+  ADDED
+  REPLACED
+  REMOVED
+  MOMENT_SET
+  APPROVED
+  DECLINED
+}
+
+// One stored picture for a video; at most one per video and slot. The resolved thumbnail is never stored: it is worked out on read.
+model VideoThumbnail {
+  id           String        @id @default(cuid())
+  videoId      String
+  // CREATOR and WAITING only for the video's own creator; OWNER only for an owner (checked in code).
+  slot         ThumbnailSlot
+  // Public Blob address under video-thumbnails/<videoId>/; never shown to learners when slot is WAITING.
+  url          String
+  // image/jpeg, image/png or image/webp, from the real bytes (checked in code).
+  contentType  String
+  // 1 to 2,097,152 (checked in code).
+  bytes        Int
+  // At least 1280 (checked in code).
+  width        Int
+  // At least 720; width / height within 1% of 16:9 (checked in code).
+  height       Int
+  addedById    String?
+  // Readable later (the person's name then). Never empty.
+  addedByLabel String
+  createdAt    DateTime      @default(now())
+
+  video   Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  addedBy User? @relation(fields: [addedById], references: [id], onDelete: SetNull)
+
+  @@unique([videoId, slot])
+  @@index([videoId])
+}
+
+// Every thumbnail change. Append-only: a database trigger refuses UPDATE and direct DELETE.
+model ThumbnailEvent {
+  id            String             @id @default(cuid())
+  videoId       String
+  kind          ThumbnailEventKind
+  // Which picture; null for MOMENT_SET.
+  slot          ThumbnailSlot?
+  // For MOMENT_SET: 0 to the video's length (checked in code); null when the owner clears it.
+  momentSeconds Int?
+  actorId       String?
+  // The person's name then, or "system". Never empty.
+  actorLabel    String
+  // Required (not blank) for DECLINED, at most 500 characters (checked in code); otherwise null.
+  note          String?
+  createdAt     DateTime           @default(now())
+
+  video Video @relation(fields: [videoId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([videoId, createdAt])
 }

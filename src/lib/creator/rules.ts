@@ -9,12 +9,13 @@ import { UPLOAD_GIVE_UP_SECONDS } from "./limits";
 export const TITLE_MAX = 120;
 export const DESCRIPTION_MAX = 1000;
 
-/** The five items a creator confirms before submitting, as in docs/design/CreatorUpload.dc.html. */
+/** The six items a creator confirms before submitting, as in docs/design/CreatorUpload.dc.html. */
 export const CHECKLIST_ITEMS = [
   "A real person is on camera, in a real place, with natural light.",
   "The room is quiet and the speech is clear.",
   "I speak at the pace of the stage I chose.",
   "No background music with lyrics.",
+  "My thumbnail, if I add one, shows me or the scene, with no large text.",
   "I own this video and its music, and I agree to the creator terms.",
 ] as const;
 

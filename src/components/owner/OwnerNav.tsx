@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { defaultLanguage } from "@/lib/languages";
-import { libraryPath, ownerAccessPath, ownerCreatorsPath, ownerEarningsPath, ownerPath, ownerRequestsPath } from "@/lib/routes";
+import { libraryPath, ownerAccessPath, ownerCreatorsPath, ownerEarningsPath, ownerPath, ownerRequestsPath, ownerThumbnailsPath } from "@/lib/routes";
 
 // The owner panel's navigation, as in docs/design/OwnerEarnings.dc.html: Review queue, Creators, Earnings and a link to the learner site.
 
 const items = [
   { label: "Review queue", href: ownerPath(), exact: false },
+  { label: "Thumbnails", href: ownerThumbnailsPath(), exact: false },
   { label: "Creators", href: ownerCreatorsPath(), exact: false },
   { label: "Earnings", href: ownerEarningsPath().split("?")[0], exact: false },
   { label: "Access", href: ownerAccessPath(), exact: false },
@@ -25,7 +26,7 @@ function isCurrent(pathname: string | null, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-function Links({ pathname }: { pathname: string | null }) {
+function Links({ pathname, thumbnailsWaiting = 0 }: { pathname: string | null; thumbnailsWaiting?: number }) {
   return (
     <ul className="m-0 flex list-none flex-wrap items-center gap-space-1 p-0">
       {items.map(({ label, href }) => {
@@ -34,6 +35,12 @@ function Links({ pathname }: { pathname: string | null }) {
           <li key={href}>
             <Link href={href} aria-current={current ? "page" : undefined} className={`${linkClass} ${current ? "bg-sun font-bold" : ""}`}>
               {label}
+              {href === ownerThumbnailsPath() && thumbnailsWaiting > 0 ? (
+                <>
+                  {" "}
+                  <span className="ml-space-2 rounded-pill bg-sun px-space-2 py-0.5 text-caption font-semibold">{thumbnailsWaiting}</span>
+                </>
+              ) : null}
             </Link>
           </li>
         );
@@ -47,14 +54,15 @@ function Links({ pathname }: { pathname: string | null }) {
   );
 }
 
-export function OwnerNav() {
+/** `thumbnailsWaiting` is how many live videos have a new thumbnail waiting for an owner (spec 013). */
+export function OwnerNav({ thumbnailsWaiting = 0 }: { thumbnailsWaiting?: number }) {
   const pathname = usePathname();
   return (
     <nav aria-label="Owner panel" className="mb-space-8 flex flex-wrap items-center gap-space-4 border-b border-hairline pb-space-4">
       <span className="flex min-h-11 items-baseline gap-space-2 pr-space-2">
         <span className="font-display text-[22px] leading-7 font-extrabold text-ink">owner</span>
       </span>
-      <Links pathname={pathname} />
+      <Links pathname={pathname} thumbnailsWaiting={thumbnailsWaiting} />
     </nav>
   );
 }

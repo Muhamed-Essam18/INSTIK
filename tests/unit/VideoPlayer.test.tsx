@@ -191,3 +191,14 @@ describe("VideoPlayer, leaving the page", () => {
     expect(media.pause).toHaveBeenCalled();
   });
 });
+
+describe("VideoPlayer poster (spec 13)", () => {
+  it("uses the resolved thumbnail as the poster of the sample clip", () => {
+    const { container } = render(
+      <PlaybackProvider>
+        <VideoPlayer videoSlug="at-the-cafe" playbackId="sample-clip" title="At the café" stageLabel="Follow it" libraryHref="/x" poster="https://blob/c.jpg" />
+      </PlaybackProvider>,
+    );
+    expect(container.querySelector("video")!.getAttribute("poster")).toBe("https://blob/c.jpg");
+  });
+});

@@ -53,7 +53,12 @@ export type FakeVideo = {
   pendingFailure: string | null;
   deletedAt: Date | null;
   updatedAt: Date;
+  // Thumbnail columns (spec 13).
+  thumbnailMoment: number | null;
+  thumbnailVersion: number;
 };
+export type FakeThumbnail = { videoId: string; slot: "CREATOR" | "OWNER" | "WAITING"; url: string; width?: number; height?: number; bytes?: number };
+export type FakeThumbnailEvent = { videoId: string; kind: string; note: string | null; createdAt: Date };
 export type FakeSegment = {
   videoId: string;
   position: number;
@@ -102,6 +107,8 @@ const blankCreatorColumns = {
   pendingFailure: null,
   deletedAt: null,
   updatedAt: new Date(0),
+  thumbnailMoment: null,
+  thumbnailVersion: 0,
 };
 
 type Row = Record<string, unknown>;
@@ -112,6 +119,8 @@ function build() {
   const segments: FakeSegment[] = [];
   const glossary: FakeGlossary[] = [];
   const events: FakeEvent[] = [];
+  const thumbnails: FakeThumbnail[] = [];
+  const thumbnailEvents: FakeThumbnailEvent[] = [];
   const content = loadAllContent();
   for (const language of languages) {
     const lc = content.get(language.slug);
@@ -157,7 +166,7 @@ function build() {
       glossary.push({ languageCode: language.code, entryKey: g.id, word: g.word, base: g.base, transliteration: g.transliteration, english: g.english, audio: g.audio ?? null });
     }
   }
-  return { hosts, videos, segments, glossary, events };
+  return { hosts, videos, segments, glossary, events, thumbnails, thumbnailEvents };
 }
 
 export function createContentDb() {
@@ -190,19 +199,35 @@ export function createContentDb() {
       .filter((e) => e.videoId === v.id)
       .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
       .slice(0, 1);
-  const withHost = (v: FakeVideo) => ({ ...v, host: { slug: hostOf(v).slug }, events: newestEvent(v) });
-  const withSegments = (v: FakeVideo) => ({
-    ...withHost(v),
+  // Honours the slot filter of `include: { thumbnails: { where: { slot: { in } } } }`, so a query that forgets to leave out WAITING shows it.
+  type ThumbArgs = { include?: Record<string, { where?: { slot?: { in?: string[] } } }>; select?: Record<string, unknown> };
+  const thumbnailsOf = (v: FakeVideo, args?: ThumbArgs) => {
+    const out: Record<string, unknown> = {};
+    const wanted = args?.include?.thumbnails ?? (args?.select?.thumbnails ? ({} as { where?: { slot?: { in?: string[] } } }) : undefined);
+    if (wanted) {
+      const slots = wanted.where?.slot?.in;
+      out.thumbnails = state.thumbnails
+        .filter((t) => t.videoId === v.id && (!slots || slots.includes(t.slot)))
+        .map(({ slot, url, width, height, bytes }) => ({ slot, url, width: width ?? 1920, height: height ?? 1080, bytes: bytes ?? 100000 }));
+    }
+    if (args?.select?.thumbnailEvents) {
+      out.thumbnailEvents = state.thumbnailEvents.filter((e) => e.videoId === v.id).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime()).slice(0, 1);
+    }
+    return out;
+  };
+  const withHost = (v: FakeVideo, args?: ThumbArgs) => ({ ...v, host: { slug: hostOf(v).slug }, events: newestEvent(v), ...thumbnailsOf(v, args) });
+  const withSegments = (v: FakeVideo, args?: ThumbArgs) => ({
+    ...withHost(v, args),
     segments: state.segments.filter((s) => s.videoId === v.id).sort((a, b) => a.position - b.position),
   });
 
   const db = {
     video: {
-      findMany: async (args: { where?: Row }) =>
-        state.videos.filter((v) => matches(v as unknown as Row, args.where, "video")).map(withHost),
-      findFirst: async (args: { where?: Row }) => {
+      findMany: async (args: { where?: Row; include?: Row; select?: Row }) =>
+        state.videos.filter((v) => matches(v as unknown as Row, args.where, "video")).map((v) => withHost(v, args as never)),
+      findFirst: async (args: { where?: Row; include?: Row; select?: Row }) => {
         const v = state.videos.find((x) => matches(x as unknown as Row, args.where, "video"));
-        return v ? withSegments(v) : null;
+        return v ? withSegments(v, args as never) : null;
       },
     },
     host: {
@@ -255,6 +280,12 @@ export function createContentDb() {
       };
       state.events.push(row);
       return row;
+    },
+    addThumbnail(thumbnail: FakeThumbnail) {
+      state.thumbnails.push(thumbnail);
+    },
+    addThumbnailEvent(event: FakeThumbnailEvent) {
+      state.thumbnailEvents.push(event);
     },
     addHost(host: Partial<FakeHost> & Pick<FakeHost, "languageCode" | "slug" | "name">): FakeHost {
       const row: FakeHost = {

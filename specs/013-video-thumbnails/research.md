@@ -1,5 +1,13 @@
 # Research: Video Thumbnails
 
+## Next.js notes (read before coding, T001)
+
+- Route handler `params` is a `Promise`: `export async function GET(req, ctx: RouteContext<'/api/thumbnails/[videoId]/frame'>) { const { videoId } = await ctx.params }`.
+- Set `Cache-Control` on the returned `Response` (`new Response(null, { status: 302, headers: { Location, "Cache-Control": ... } })`).
+- `FormData` reaches a server action as its argument; files are `File` objects (`await file.arrayBuffer()`); the 3 MB body limit is set in `next.config.ts`.
+- `next/image` remote hosts need `images.remotePatterns` (the Blob host is already allowed); `fill` needs a positioned parent.
+- With `cacheComponents: true`, session reads stay behind `Suspense` (as other pages do).
+
 No `NEEDS CLARIFICATION` remained after the spec. These are the decisions the plan rests on.
 
 ## R1. One resolver, one component
@@ -47,7 +55,8 @@ claims carry the same `time`, `width` and `fit_mode` (Mux checks parameters of s
 `playback.ts` gains `signFrameToken(playbackId, params, lifetime)`. Default moment: `round(duration * 0.25)`, at least 1 second and at most
 `duration - 1`. An owner's moment must satisfy `0 <= moment <= duration` (whole seconds).
 **Why**: Mux makes the frame on demand (SC-004 holds without a job). The quarter mark avoids black and title frames (assumption).
-**Risk**: the exact claim names for signed thumbnails must be confirmed against a real signed asset. Quickstart step 5 does this with a
+**Confirmed 2026-11-27**: a real signed Mux video (the Library's first video) answered 200 `image/jpeg` for the address built by `frame-url.ts` with a token carrying `aud: t`, `time`, `width` and `fit_mode`; the claim names are right.
+**Risk (now closed)**: the exact claim names for signed thumbnails must be confirmed against a real signed asset. Quickstart step 5 does this with a
 real upload, and `frame-url.ts` has one function so a fix is local.
 **Alternatives**: generating frames ourselves (needs ffmpeg, which Vercel functions do not have); asking Mux for a public second playback
 policy (would expose full video).

@@ -34,6 +34,10 @@ const video = (extra: Partial<CreatorVideo> & Pick<CreatorVideo, "id" | "title" 
   pendingStartedAt: null,
   pendingFailure: null,
   latestNote: null,
+  thumbnail: { kind: "none" },
+  thumbnailImages: { creator: null, owner: null, waiting: null },
+  thumbnailMoment: null,
+  thumbnailDeclineNote: null,
   ...extra,
 });
 

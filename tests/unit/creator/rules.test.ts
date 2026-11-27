@@ -151,8 +151,10 @@ describe("submitProblems", () => {
   const good = { title: "Visiting grandma", description: "We visit her.", proposedStage: "follow-it", topic: "family", languageCode: "arz" };
   const ok = { checklist: CHECKLIST_ITEMS.map(() => true), hostComplete: true, uploadStarted: true, hasReadyFile: false };
 
-  it("has five checklist items", () => {
-    expect(CHECKLIST_ITEMS).toHaveLength(5);
+  it("has six checklist items, the thumbnail line before the terms line", () => {
+    expect(CHECKLIST_ITEMS).toHaveLength(6);
+    expect(CHECKLIST_ITEMS[4]).toBe("My thumbnail, if I add one, shows me or the scene, with no large text.");
+    expect(CHECKLIST_ITEMS[5]).toMatch(/creator terms/);
   });
 
   it("accepts a complete submission", () => {
@@ -160,7 +162,7 @@ describe("submitProblems", () => {
   });
 
   it("names every missing item", () => {
-    const fields = submitProblems({}, { checklist: [true, false, true, true, true], hostComplete: false, uploadStarted: false, hasReadyFile: false }).map(
+    const fields = submitProblems({}, { checklist: [true, false, true, true, true, true], hostComplete: false, uploadStarted: false, hasReadyFile: false }).map(
       (p) => p.field,
     );
     expect(fields).toEqual(["title", "description", "proposedStage", "topic", "languageCode", "checklist", "host", "upload"]);
@@ -179,9 +181,10 @@ describe("submitProblems", () => {
     expect(submitProblems({ ...good, languageCode: "xx" }, ok).map((p) => p.field)).toEqual(["languageCode"]);
   });
 
-  it("needs all five checklist items ticked, not four and not one unticked", () => {
-    expect(submitProblems(good, { ...ok, checklist: [true, true, true, true] }).map((p) => p.field)).toEqual(["checklist"]);
-    expect(submitProblems(good, { ...ok, checklist: [true, true, true, true, false] }).map((p) => p.field)).toEqual(["checklist"]);
+  it("needs all six checklist items ticked, not five and not one unticked", () => {
+    expect(submitProblems(good, { ...ok, checklist: [true, true, true, true, true] }).map((p) => p.field)).toEqual(["checklist"]);
+    expect(submitProblems(good, { ...ok, checklist: [true, true, true, true, true, false] }).map((p) => p.field)).toEqual(["checklist"]);
+    expect(submitProblems(good, { ...ok, checklist: [true, true, true, true, true, true] })).toEqual([]);
   });
 
   it("lets a video in Changes requested resubmit details with a ready file and no new upload", () => {
@@ -191,5 +194,15 @@ describe("submitProblems", () => {
   it("writes every message in kind words", () => {
     const messages = submitProblems({}, { checklist: [], hostComplete: false, uploadStarted: false, hasReadyFile: false }).map((p) => p.message);
     for (const message of messages) expect(message).not.toMatch(/invalid|error|failed|must/i);
+  });
+});
+
+describe("the thumbnail checklist item (spec 13)", () => {
+  it("is part of the required list: five of six ticked is refused with the kind message, six passes", () => {
+    const good = { title: "Visiting grandma", description: "We visit her.", proposedStage: "follow-it", topic: "family", languageCode: "arz" };
+    const rest = { hostComplete: true, uploadStarted: true, hasReadyFile: false };
+    const five = submitProblems(good, { ...rest, checklist: [true, true, true, true, true] });
+    expect(five.map((p) => p.message)).toEqual(["Please tick every item in the list before you submit."]);
+    expect(submitProblems(good, { ...rest, checklist: [true, true, true, true, true, true] })).toEqual([]);
   });
 });

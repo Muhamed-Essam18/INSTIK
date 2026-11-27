@@ -43,7 +43,7 @@ const ok = { ok: true, videoId: "v1", uploadUrl: "https://upload.example/1", com
 const inputs: [string, (input: unknown) => Promise<unknown>, unknown, keyof typeof mocks.service][] = [
   ["createUpload", createUpload, { kind: "first", videoId: "v1" }, "createUpload"],
   ["saveDraft", saveDraft, { videoId: "v1", details: { title: "Hi" } }, "saveDraft"],
-  ["submitVideo", submitVideo, { videoId: "v1", details: { title: "Hi" }, checklist: [true, true, true, true, true] }, "submitVideo"],
+  ["submitVideo", submitVideo, { videoId: "v1", details: { title: "Hi" }, checklist: [true, true, true, true, true, true] }, "submitVideo"],
   ["deleteDraft", deleteDraft, { videoId: "v1" }, "deleteDraft"],
 ];
 
@@ -98,7 +98,7 @@ describe("the actions' answers", () => {
   it("turn a refusal into one plain sentence, naming the missing items of a submission", async () => {
     as("creator");
     mocks.service.submitVideo.mockResolvedValue({ ok: false, reason: "invalid", problems: [{ field: "title", message: "Give your video a title." }] });
-    const result = await submitVideo({ videoId: "v1", details: {}, checklist: [false, false, false, false, false] });
+    const result = await submitVideo({ videoId: "v1", details: {}, checklist: [false, false, false, false, false, false] });
     expect(result).toEqual({ ok: false, message: "A few things to finish first.", fields: { title: "Give your video a title." } });
     mocks.service.createUpload.mockResolvedValue({ ok: false, reason: "not-set-up" });
     expect(await createUpload({ kind: "first" })).toEqual({ ok: false, message: "Uploads aren't set up yet. Please try again soon." });

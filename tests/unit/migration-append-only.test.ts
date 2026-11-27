@@ -24,3 +24,14 @@ describe("the creator content migration", () => {
     expect(sql.indexOf('CREATE TABLE "VideoStatusEvent"')).toBeLessThan(sql.indexOf("CREATE TRIGGER"));
   });
 });
+
+const thumbMigration = readdirSync(dir).find((name) => name.endsWith("_thumbnail_events_append_only"));
+const thumbSql = thumbMigration ? readFileSync(path.join(dir, thumbMigration, "migration.sql"), "utf8") : "";
+
+describe("the thumbnail events migration", () => {
+  it("refuses UPDATE and direct DELETE of a thumbnail event with a row trigger", () => {
+    expect(thumbMigration).toBeDefined();
+    expect(thumbSql).toMatch(/CREATE TRIGGER "ThumbnailEvent_append_only"\s+BEFORE UPDATE OR DELETE ON "ThumbnailEvent"\s+FOR EACH ROW/);
+    expect(thumbSql).toMatch(/RAISE EXCEPTION/);
+  });
+});

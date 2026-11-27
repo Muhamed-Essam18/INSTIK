@@ -2,11 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { createUpload, saveDraft, submitVideo } from "@/lib/creator/actions";
-import { DESCRIPTION_MAX, TITLE_MAX, type ProblemField } from "@/lib/creator/rules";
+import { CHECKLIST_ITEMS, DESCRIPTION_MAX, TITLE_MAX, type ProblemField } from "@/lib/creator/rules";
 import { stages, topics } from "@/lib/content/taxonomy";
 import { creatorHostPath, creatorVideoPath } from "@/lib/routes";
+import { ThumbnailField, type SaveState } from "@/components/thumbnails/ThumbnailField";
+import type { ThumbnailImage } from "@/lib/thumbnails/types";
+import { setCreatorThumbnail } from "@/lib/thumbnails/actions";
 import { Checklist } from "./Checklist";
 import { Field, describedBy } from "./Field";
 import { PAUSED_MESSAGE } from "@/lib/creator/messages";
@@ -21,6 +24,8 @@ export type FormVideo = {
   description: string | null;
   proposedStage: string | null;
   topic: string | null;
+  /** The creator's saved thumbnail, when the draft already has one. */
+  thumbnail?: ThumbnailImage | null;
 };
 
 type FileStep = "uploader" | "in-flight" | "none";
@@ -37,11 +42,13 @@ type Props = {
   paused?: boolean;
   /** Shown when the video host reports the first file as already on its way. */
   fileNote?: string;
+  /** Image storage is set up; without it the thumbnail section says so and the video uses a frame. */
+  thumbnailsEnabled?: boolean;
 };
 
 const control = "h-[52px] rounded-sm border border-slate bg-paper px-space-3 text-body font-normal text-ink";
 
-export function UploadForm({ video, fileStep, languageLabel, hostComplete, uploadsEnabled, paused = false, fileNote }: Props) {
+export function UploadForm({ video, fileStep, languageLabel, hostComplete, uploadsEnabled, paused = false, fileNote, thumbnailsEnabled = true }: Props) {
   const router = useRouter();
   const ids = { title: useId(), stage: useId(), topic: useId(), language: useId(), description: useId() };
   const [videoId, setVideoId] = useState<string | undefined>(video?.id);
@@ -49,11 +56,33 @@ export function UploadForm({ video, fileStep, languageLabel, hostComplete, uploa
   const [stage, setStage] = useState(video?.proposedStage ?? "");
   const [topic, setTopic] = useState(video?.topic ?? "");
   const [description, setDescription] = useState(video?.description ?? "");
-  const [checked, setChecked] = useState<boolean[]>([false, false, false, false, false]);
+  const [checked, setChecked] = useState<boolean[]>(CHECKLIST_ITEMS.map(() => false));
   const [phase, setPhase] = useState<"idle" | "starting" | "uploading" | "uploaded" | "error">("idle");
   const [errors, setErrors] = useState<Partial<Record<ProblemField, string>>>({});
   const [message, setMessage] = useState<string>();
   const [pending, setPending] = useState(false);
+  // The thumbnail the creator chose is kept here and saved as soon as the draft exists (research R11). A failure never blocks the rest.
+  const [thumbFile, setThumbFile] = useState<File | null>(null);
+  const [thumbState, setThumbState] = useState<SaveState>({ kind: "idle" });
+  const savedThumb = useRef<File | null>(null);
+  const savingThumb = useRef(false);
+
+  async function saveThumbnail(id: string) {
+    if (!thumbFile || savedThumb.current === thumbFile || savingThumb.current) return;
+    savingThumb.current = true;
+    setThumbState({ kind: "saving" });
+    const form = new FormData();
+    form.set("videoId", id);
+    form.set("image", thumbFile);
+    const result = await setCreatorThumbnail(form);
+    savingThumb.current = false;
+    if (result.ok) {
+      savedThumb.current = thumbFile;
+      setThumbState({ kind: result.state });
+    } else {
+      setThumbState({ kind: "failed", message: result.message });
+    }
+  }
 
   const details = () => ({ title, description, proposedStage: stage || null, topic: topic || null });
   const uploading = phase === "starting" || phase === "uploading";
@@ -62,6 +91,7 @@ export function UploadForm({ video, fileStep, languageLabel, hostComplete, uploa
     const result = await createUpload({ kind: "first", ...(videoId ? { videoId } : { details: details() }) });
     if (!result.ok) return { ok: false, message: result.message };
     setVideoId(result.videoId);
+    void saveThumbnail(result.videoId);
     return { ok: true, uploadUrl: result.uploadUrl };
   }
 
@@ -76,6 +106,7 @@ export function UploadForm({ video, fileStep, languageLabel, hostComplete, uploa
       return;
     }
     setVideoId(result.videoId);
+    await saveThumbnail(result.videoId);
     // Leaving would stop an upload that is still going, so stay and say it is saved.
     if (uploading) setMessage("Draft saved. Your upload carries on.");
     else router.push(creatorVideoPath(result.videoId));
@@ -96,6 +127,7 @@ export function UploadForm({ video, fileStep, languageLabel, hostComplete, uploa
     }
     if (!videoId) return;
     setPending(true);
+    await saveThumbnail(videoId);
     const result = await submitVideo({ videoId, details: details(), checklist: checked });
     setPending(false);
     if (!result.ok) {
@@ -209,6 +241,22 @@ export function UploadForm({ video, fileStep, languageLabel, hostComplete, uploa
           className="rounded-sm border border-slate bg-paper px-space-3 py-space-3 text-body font-normal text-ink"
         />
       </Field>
+
+      {fileStep !== "none" && (
+        <ThumbnailField
+          deferred
+          videoId={videoId ?? null}
+          title={title || "Your video"}
+          saved={video?.thumbnail ?? null}
+          onChosen={(file) => {
+            setThumbFile(file);
+            if (file === null) setThumbState({ kind: "idle" });
+          }}
+          saveState={thumbState}
+          enabled={thumbnailsEnabled}
+          paused={paused}
+        />
+      )}
 
       <Checklist checked={checked} onChange={setChecked} error={errors.checklist} />
 

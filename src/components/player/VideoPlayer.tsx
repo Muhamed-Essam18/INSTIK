@@ -21,6 +21,8 @@ type Props = {
   libraryHref: string;
   /** Short-lived tokens for a full-access video (signed playback), made on the server after the access check. */
   playbackTokens?: { playback: string; thumbnail: string; storyboard: string };
+  /** The video's resolved thumbnail, shown before it starts (spec 013). Absent shows the player's own first frame. */
+  poster?: string;
 };
 
 // Mux's own controls are hidden; PlayerControls drives the element so every source looks and works the same.
@@ -28,7 +30,7 @@ const hideMuxControls = { "--controls": "none" } as MuxPlayerProps["style"];
 
 const badge = "absolute rounded-pill px-3 py-1.5 text-caption font-semibold text-ink";
 
-export function VideoPlayer({ playbackId, videoSlug, title, stageLabel, libraryHref, playbackTokens }: Props) {
+export function VideoPlayer({ playbackId, videoSlug, title, stageLabel, libraryHref, playbackTokens, poster }: Props) {
   const { setMedia, seekTo } = usePlayback();
   const source = resolveSource(playbackId);
   const hydrated = useHydrated();
@@ -94,6 +96,7 @@ export function VideoPlayer({ playbackId, videoSlug, title, stageLabel, libraryH
         <video
           ref={register}
           src={source.src}
+          poster={poster}
           preload="metadata"
           playsInline
           aria-label={title}
@@ -107,6 +110,7 @@ export function VideoPlayer({ playbackId, videoSlug, title, stageLabel, libraryH
           ref={registerMux}
           playbackId={source.playbackId}
           tokens={playbackTokens}
+          poster={poster}
           streamType="on-demand"
           playsInline
           nohotkeys

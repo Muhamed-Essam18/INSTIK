@@ -170,7 +170,7 @@ describe("submitVideo", () => {
 
   it("names everything missing and changes nothing", async () => {
     const t = setupUpload([uploading()], { hostsComplete: { ann: false } });
-    const result = await t.service.submitVideo(creator("ann"), { videoId: "v1", details: { title: "" }, checklist: [true, false, true, true, true] });
+    const result = await t.service.submitVideo(creator("ann"), { videoId: "v1", details: { title: "" }, checklist: [true, false, true, true, true, true] });
     expect(result.ok).toBe(false);
     if (result.ok || result.reason !== "invalid") throw new Error("expected invalid");
     expect(result.problems.map((p) => p.field)).toEqual(["title", "description", "proposedStage", "topic", "checklist", "host"]);

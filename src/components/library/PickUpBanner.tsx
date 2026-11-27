@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Thumbnail } from "@/components/thumbnails/Thumbnail";
 import { getHost, getVideo } from "@/lib/content";
 import { watchVideoPath } from "@/lib/routes";
 
@@ -18,13 +19,13 @@ export async function PickUpBanner({ languageSlug, pickUp }: { languageSlug: str
       href={`${watchVideoPath(languageSlug, video.slug)}?t=${pickUp.positionSeconds}`}
       className="flex flex-wrap items-center gap-space-6 rounded-lg bg-ink p-space-6 text-cream no-underline hover:text-cream"
     >
-      <span className="flex aspect-video w-[200px] items-center justify-center rounded-md bg-coral-tint">
-        <span className="flex size-[52px] items-center justify-center rounded-pill bg-coral">
+      <Thumbnail thumbnail={video.thumbnail ?? { kind: "none" }} title={video.title} decorative sizes="200px" className="w-[200px] shrink-0">
+        <span className="absolute inset-0 m-auto flex size-[52px] items-center justify-center rounded-pill bg-coral">
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M8 5.5v13l10.5-6.5z" fill="#1b2340" />
           </svg>
         </span>
-      </span>
+      </Thumbnail>
       <span className="flex flex-1 basis-[280px] flex-col gap-space-1">
         <span className="text-label">Pick up where you left off</span>
         <span className="font-display text-[28px] leading-[34px] font-extrabold">{video.title}</span>

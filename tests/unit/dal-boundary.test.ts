@@ -31,6 +31,9 @@ const allowed = [
   "src/lib/invites/store.ts",
   "src/lib/mux/store.ts",
   "src/lib/review/store.ts",
+  // Spec 13: thumbnails. reads.ts is the learner read (Approved only, never the waiting image); store.ts is the only writer.
+  "src/lib/thumbnails/reads.ts",
+  "src/lib/thumbnails/store.ts",
   "src/lib/learner/preferences.ts",
   "src/lib/learner/profiles.ts",
   "src/lib/waitlist/actions.ts",
@@ -72,7 +75,7 @@ describe("the Data Access Layer boundary", () => {
     const source = readFileSync(path.join(root, "src/lib/content/index.ts"), "utf8");
     const exported = [...source.matchAll(/export (?:async )?function (\w+)\(([^)]*)\)/g)];
     expect(exported.map((m) => m[1]).sort()).toEqual(
-      ["getGlossary", "getHost", "getHosts", "getTranscript", "getTranscriptView", "getVideo", "getVideos", "getVideosByHost"].sort(),
+      ["getGlossary", "getHost", "getHosts", "getTranscript", "getTranscriptView", "getVideo", "getVideoForFrame", "getVideos", "getVideosByHost"].sort(),
     );
     for (const [, name, params] of exported) expect(params, name).not.toMatch(/status/i);
   });

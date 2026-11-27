@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { createUpload, submitVideo } from "@/lib/creator/actions";
-import type { ProblemField } from "@/lib/creator/rules";
+import { CHECKLIST_ITEMS, type ProblemField } from "@/lib/creator/rules";
 import { Checklist } from "./Checklist";
 import { PAUSED_MESSAGE } from "@/lib/creator/messages";
 import { UploadProgress, type StartResult } from "./UploadProgress";
@@ -26,7 +26,7 @@ type Props = {
 
 export function VersionUpload({ videoId, details, pendingLabel, failure, uploadsEnabled, paused = false }: Props) {
   const router = useRouter();
-  const [checked, setChecked] = useState<boolean[]>([false, false, false, false, false]);
+  const [checked, setChecked] = useState<boolean[]>(CHECKLIST_ITEMS.map(() => false));
   const [errors, setErrors] = useState<Partial<Record<ProblemField, string>>>({});
   const [message, setMessage] = useState<string>();
   const [pending, setPending] = useState(false);
