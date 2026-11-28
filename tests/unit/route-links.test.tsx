@@ -35,7 +35,11 @@ vi.mock("@/lib/session", () => ({
 }));
 // The Roadmap and Done pages read hours from the database; here they get a small, plausible view.
 vi.mock("@/lib/hours/queries", () => {
-  const rhythm = { weeks: Array.from({ length: 8 }, (_, w) => Array.from({ length: 7 }, (_, d) => ({ day: `2026-01-${String(w * 7 + d + 1).padStart(2, "0")}`, state: "rest", today: false }))), watchedDays: 0 };
+  const rhythm = {
+    columns: [{ days: [{ day: "2026-11-08", ago: 0, minutes: 0, state: "rest", step: 0, today: true, from: "1w" }], from: "1w" }],
+    tiles: [{ day: "2026-11-08", ago: 0, minutes: 0, state: "rest", step: 0, today: true, from: "1w" }],
+    summaries: { "1w": { watchedDays: 0, totalMinutes: 0 }, "1m": { watchedDays: 0, totalMinutes: 0 }, "3m": { watchedDays: 0, totalMinutes: 0 }, "6m": { watchedDays: 0, totalMinutes: 0 } },
+  };
   return {
     getHoursByLanguage: async () => ({}),
     getRoadmapView: async () => ({

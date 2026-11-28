@@ -14,6 +14,8 @@
       {"name": "coral-tint", "value": "#ffe1d6", "usage": "Derived. Soft coral wash: selected chips, hover rows, the current word highlight in transcripts."},
       {"name": "teal", "value": "#19a38f", "usage": "Brand Secondary accent. Fills for progress, roadmap stages reached and the understand check; ink labels on it (4.9:1). Not text on cream (2.9:1)."},
       {"name": "teal-text", "value": "#0f7566", "usage": "Derived. Teal for small text and icons on cream (5.2:1)."},
+      {"name": "teal-wash", "value": "#c4ebe4", "usage": "Derived. Lightest teal step of the rhythm calendar (under 10 minutes), from Progress.dc.html."},
+      {"name": "teal-soft", "value": "#6fcbbc", "usage": "Derived. Middle teal step of the rhythm calendar (10 to 19 minutes), from Progress.dc.html."},
       {"name": "sun", "value": "#ffc83d", "usage": "Brand Highlight. Small moments only: new-word marker, a milestone, the waitlist badge. Ink on sun (10:1)."},
       {"name": "hairline", "value": "#1b23401f", "usage": "Derived. Borders and dividers (ink at 12%). Input borders use slate for 3:1."}
     ]

@@ -52,6 +52,8 @@ model User {
   timeZone       String?
   remindersOn    Boolean   @default(false)
   hourSound      Boolean   @default(false)
+  // Rhythm view range on the Roadmap: 1w, 1m, 3m or 6m (checked in code); null means 3m.
+  rhythmRange    String?
   // Creator programme: learner (default) or creator. Owner is never stored; it comes from OWNER_EMAILS.
   role           Role      @default(LEARNER)
   // Creator programme: set by an owner to pause a creator (no uploads or submissions); null means active.

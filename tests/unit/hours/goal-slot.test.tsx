@@ -12,14 +12,20 @@ vi.mock("@/lib/hours/queries", () => ({ getHoursByLanguage: mocks.getHoursByLang
 import { GoalSlot } from "@/components/shell/GoalSlot";
 import { HoursCardSlot } from "@/components/shell/HoursPillSlot";
 
+// The bar reads a server value from an earlier day as zero (the reset at local midnight), so the mocked "today" below only counts as today
+// while the clock says so. Fix the clock instead of leaning on the real date; only Date is faked, so promises and timers behave normally.
 beforeEach(() => {
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.parse("2026-11-27T10:00:00Z") });
   hoursStore.reset();
   pathname.value = "/learn/arabic-egyptian";
   for (const fn of Object.values(mocks)) fn.mockReset();
   mocks.getHoursByLanguage.mockResolvedValue({ arz: 3600 });
   mocks.getDailyGoals.mockResolvedValue({ timeZone: "UTC", today: "2026-11-27", goals: { arz: { minutesPerDay: 20, todaySeconds: 720 } } });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
 
 describe("GoalSlot", () => {
   it("renders nothing for a signed-out visitor and reads no hours", async () => {

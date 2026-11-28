@@ -150,11 +150,12 @@ class Component extends DCLogic {
     const one = s.range === '1w';
     const size = s.range === '6m' ? 14 : s.range === '3m' ? 22 : 30;
     const cellStyle = (x, on) => one
-      ? 'height: 72px; border-radius: 16px; cursor: pointer; padding: 0; color: #1b2340; font-size: 13px; font-weight: 600; ' + shade(x.m) + (on ? '; outline: 3px solid #1b2340; outline-offset: 2px' : '')
+      ? 'height: 72px; border-radius: 16px; cursor: pointer; padding: 0; white-space: pre-line; line-height: 18px; color: #1b2340; font-size: 13px; font-weight: 600; ' + shade(x.m) + (on ? '; outline: 3px solid #1b2340; outline-offset: 2px' : '')
       : 'width: ' + size + 'px; height: ' + size + 'px; border-radius: ' + (size > 16 ? 6 : 4) + 'px; padding: 0; cursor: pointer; ' + shade(x.m) + (on ? '; outline: 2px solid #1b2340; outline-offset: 1px' : '');
     const mk = (x) => ({
       label: fmt(x.d) + ', ' + (x.m ? x.m + ' minutes' : 'rest day'),
-      text: one ? x.d.toLocaleDateString('en-GB', { weekday: 'short' }) : '',
+      text: one ? x.d.toLocaleDateString('en-GB', { weekday: 'short' }) + (x.m ? '
+' + x.m + ' min' : '') : '',
       pressed: s.sel === x.i ? 'true' : 'false',
       style: cellStyle(x, s.sel === x.i),
       pick: () => this.setState({ sel: x.i })

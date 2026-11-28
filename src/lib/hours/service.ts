@@ -282,6 +282,11 @@ export async function syncTimeZone(userId: string, timeZone: string): Promise<{ 
   return { changed: true };
 }
 
+/** Saves the learner's chosen range for the rhythm calendar ("1w", "1m", "3m" or "6m"; the caller has checked it). */
+export async function saveRhythmRange(userId: string, range: string): Promise<void> {
+  await db().user.update({ where: { id: userId }, data: { rhythmRange: range } });
+}
+
 export async function saveSessionSettings(userId: string, settings: { remindersOn?: boolean; hourSound?: boolean }): Promise<void> {
   await db().user.update({ where: { id: userId }, data: settings });
 }

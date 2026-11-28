@@ -47,3 +47,7 @@ Learner and creator screens always need an approved design first.
 | Thumbnail section on the review page: the current thumbnail, an optional owner image (preview, replace, remove) and the moment for the automatic frame with a frame preview | `/owner/review/[id]` | 13 | Added to the approved `OwnerReview.dc.html` screen; no design yet for the section |
 
 These could be added to the design files when the canvas is next updated.
+
+## Design changes after approval
+
+- **Progress.dc.html, rhythm 1 week tiles (spec 15, November 2026)**: each tile shows its minutes under the weekday ("Fri", "14 min"; a rest day shows only the weekday). The rest of the rhythm section is unchanged.

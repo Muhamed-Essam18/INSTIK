@@ -4,7 +4,7 @@ import { getVideos } from "@/lib/content";
 import { getLanguageByCode } from "@/lib/languages";
 import type { Stage } from "@/lib/learner/profile-rules";
 import { isValidTimeZone, mondayOf, todayIn } from "./days";
-import { buildRhythm, weekStrip, type Rhythm, type StripDay } from "./rhythm";
+import { buildRhythm, parseRange, weekStrip, type RangeId, type Rhythm, type StripDay } from "./rhythm";
 import { moreHours, nextStage, stageProgress, stageStates } from "./stages";
 import { hoursOf, todaySeconds, totalSeconds, videosToday } from "./totals";
 
@@ -93,7 +93,10 @@ export async function getLanguageHours(userId: string, languageCode: string, now
   };
 }
 
-/** Counted seconds per local day since `fromDay`, and the days with added time, for the rhythm and the week strip. */
+/**
+ * Counted seconds and added minutes per local day since `fromDay`, for the rhythm and the week strip: two grouped reads, run together, each on
+ * the [userId, languageCode, day] index. `watchedByDay` is the same as `secondsByDay`; `addedDays` are the days that have added time.
+ */
 export async function getRhythmSource(userId: string, languageCode: string, fromDay: string) {
   const [watched, added] = await Promise.all([
     db().watchSession.groupBy({
@@ -101,15 +104,17 @@ export async function getRhythmSource(userId: string, languageCode: string, from
       where: { userId, languageCode, day: { gte: dayToDate(fromDay) } },
       _sum: { seconds: true },
     }),
-    db().manualTime.findMany({
+    db().manualTime.groupBy({
+      by: ["day"],
       where: { userId, languageCode, day: { gte: dayToDate(fromDay) } },
-      select: { day: true },
-      distinct: ["day"],
+      _sum: { minutes: true },
     }),
   ]);
-  const watchedByDay: Record<string, number> = {};
-  for (const row of watched) watchedByDay[dateToDay(row.day)] = row._sum.seconds ?? 0;
-  return { watchedByDay, addedDays: added.map((m) => dateToDay(m.day)) };
+  const secondsByDay: Record<string, number> = {};
+  for (const row of watched) secondsByDay[dateToDay(row.day)] = row._sum.seconds ?? 0;
+  const addedMinutesByDay: Record<string, number> = {};
+  for (const row of added) addedMinutesByDay[dateToDay(row.day)] = row._sum.minutes ?? 0;
+  return { watchedByDay: secondsByDay, secondsByDay, addedMinutesByDay, addedDays: Object.keys(addedMinutesByDay) };
 }
 
 export type RoadmapView = LanguageHours & {
@@ -121,6 +126,8 @@ export type RoadmapView = LanguageHours & {
   nextStage: Stage | undefined;
   hasEstimates: boolean;
   rhythm: Rhythm;
+  /** The learner's saved range for the rhythm calendar (3 months until they choose). */
+  rhythmRange: RangeId;
   entries: Array<{ id: string; day: string; minutes: number }>;
   minutesPerDay: number;
   remindersOn: boolean;
@@ -136,7 +143,7 @@ export async function getRoadmapView(userId: string, languageCode: string, nowMs
   const language = getLanguageByCode(languageCode);
   if (!language) return null;
   const [user, profile, watchedRows, manualRows] = await Promise.all([
-    db().user.findUnique({ where: { id: userId }, select: { timeZone: true, remindersOn: true, hourSound: true } }),
+    db().user.findUnique({ where: { id: userId }, select: { timeZone: true, remindersOn: true, hourSound: true, rhythmRange: true } }),
     db().learnerLanguage.findUnique({ where: { userId_languageCode: { userId, languageCode } }, select: { stage: true, minutesPerDay: true } }),
     db().watchSession.groupBy({ by: ["day", "videoSlug"], where: { userId, languageCode }, _sum: { seconds: true } }),
     db().manualTime.findMany({
@@ -158,6 +165,8 @@ export async function getRoadmapView(userId: string, languageCode: string, nowMs
 
   const watchedByDay: Record<string, number> = {};
   for (const r of rows) watchedByDay[r.day] = (watchedByDay[r.day] ?? 0) + r.seconds;
+  const addedMinutesByDay: Record<string, number> = {};
+  for (const m of manualRows) addedMinutesByDay[dateToDay(m.day)] = (addedMinutesByDay[dateToDay(m.day)] ?? 0) + m.minutes;
 
   return {
     today,
@@ -174,7 +183,8 @@ export async function getRoadmapView(userId: string, languageCode: string, nowMs
     moreHours: moreHours(profile.stage, totalHours, estimates),
     nextStage: nextStage(profile.stage),
     hasEstimates: estimates !== undefined,
-    rhythm: buildRhythm({ today, watchedByDay, addedDays: manualRows.map((m) => dateToDay(m.day)) }),
+    rhythm: buildRhythm({ today, secondsByDay: watchedByDay, addedMinutesByDay }),
+    rhythmRange: parseRange(user?.rhythmRange),
     entries: manualRows.slice(0, 50).map((e) => ({ id: e.id, day: dateToDay(e.day), minutes: e.minutes })),
     minutesPerDay: profile.minutesPerDay,
     remindersOn: user?.remindersOn ?? false,

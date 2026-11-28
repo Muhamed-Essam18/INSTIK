@@ -17,6 +17,7 @@ const sources = [
   "src/components/screens/DoneScreen.tsx",
   "src/components/shell/HoursPill.tsx",
   "src/lib/hours/copy.ts",
+  "src/lib/hours/rhythm.ts",
 ].flatMap(files);
 
 /** Code and copy without comments, so a note like "no streaks" in a comment is not mistaken for learner copy. */
