@@ -76,21 +76,37 @@ button{font-family:inherit}
     </section>
 
     <div style="display: flex; flex-wrap: wrap; gap: 24px">
-      <section aria-label="Your rhythm" style="flex: 1 1 520px; min-width: 0; padding: 32px; border-radius: 24px; background: #ffffff; display: flex; flex-direction: column; gap: 16px">
-        <div style="display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px">
-          <h2 style="margin: 0; flex-grow: 1; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-size: 26px; line-height: 32px; font-weight: 800">Your rhythm</h2>
-          <span style="font-size: 14px; color: #5b6478">Days you watched, last 8 weeks</span>
+      <section aria-labelledby="rhythm-h" style="flex: 1 1 520px; min-width: 0; padding: 32px; border-radius: 24px; background: #ffffff; display: flex; flex-direction: column; gap: 18px">
+        <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+          <h2 id="rhythm-h" style="margin: 0; flex-grow: 1; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-size: 26px; line-height: 32px; font-weight: 800">Your rhythm</h2>
+          <label style="display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600">Show
+            <select value="{{ range }}" onChange="{{ pickRange }}" style="height: 44px; padding: 0 38px 0 14px; border-radius: 14px; border: 1px solid #5b6478; background: #ffffff; color: #1b2340; font-size: 15px; font-weight: 500">
+              <sc-for list="{{ ranges }}" as="r" hint-placeholder-count="4"><option value="{{ r.id }}">{{ r.label }}</option></sc-for>
+            </select>
+          </label>
         </div>
-        <div aria-label="Calendar of days watched" role="img" style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 8px">
-          <sc-for list="{{ weeks }}" as="w" hint-placeholder-count="8">
-            <div style="display: grid; grid-template-rows: repeat(7, 28px); gap: 8px">
-              <sc-for list="{{ w.days }}" as="d" hint-placeholder-count="7"><span style="{{ d.style }}"></span></sc-for>
-            </div>
-          </sc-for>
+        <div style="display: flex; gap: 8px">
+          <sc-if value="{{ showWeekdays }}" hint-placeholder-val="{{ true }}">
+            <div aria-hidden="true" style="{{ weekdayCol }}"><sc-for list="{{ weekdayLabels }}" as="l" hint-placeholder-count="7"><span style="{{ l.style }}">{{ l.t }}</span></sc-for></div>
+          </sc-if>
+          <div role="group" aria-label="Days you watched" style="{{ gridStyle }}">
+            <sc-for list="{{ cols }}" as="c" hint-placeholder-count="8">
+              <div style="{{ c.style }}">
+                <sc-for list="{{ c.days }}" as="d" hint-placeholder-count="7">
+                  <button onClick="{{ d.pick }}" title="{{ d.label }}" aria-label="{{ d.label }}" aria-pressed="{{ d.pressed }}" style="{{ d.style }}">{{ d.text }}</button>
+                </sc-for>
+              </div>
+            </sc-for>
+          </div>
         </div>
-        <div style="display: flex; flex-wrap: wrap; gap: 20px; font-size: 13px; color: #5b6478">
-          <span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 999px; background: #19a38f"></span>Watched</span>
-          <span style="display: flex; align-items: center; gap: 8px"><span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 999px; background: #fff4e6; border: 1px solid #1b23401f"></span>Rest day</span>
+        <p aria-live="polite" style="margin: 0; padding: 12px 16px; border-radius: 14px; background: #fff4e6; font-size: 15px"><strong>{{ detailDay }}</strong> · {{ detailText }}</p>
+        <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: center; font-size: 13px; color: #5b6478">
+          <span style="display: flex; align-items: center; gap: 6px">Less
+            <span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; background: #fff4e6; border: 1px solid #1b23401f"></span>
+            <span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; background: #c4ebe4"></span>
+            <span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; background: #6fcbbc"></span>
+            <span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 4px; background: #19a38f"></span>More</span>
+          <span>{{ summary }}</span>
           <span>No streaks. A rest day never costs you anything.</span>
         </div>
       </section>
@@ -116,20 +132,61 @@ button{font-family:inherit}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1400}}'>
 class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { range: '3m', sel: 0 };
+  }
   renderVals() {
-    const pattern = '1101100111010011011101101100111011011110100110111011';
-    const weeks = [];
-    for (let w = 0; w < 8; w++) {
-      const days = [];
-      for (let d = 0; d < 7; d++) {
-        const i = w * 7 + d;
-        const future = i > 52;
-        const on = !future && pattern[i % pattern.length] === '1';
-        days.push({ style: 'display: block; border-radius: 999px; ' + (future ? 'border: 1px dashed #1b23401f' : on ? 'background: #19a38f' : 'background: #fff4e6; border: 1px solid #1b23401f') });
+    const s = this.state;
+    const R = { '1w': { label: '1 week', days: 7 }, '1m': { label: '1 month', days: 30 }, '3m': { label: '3 months', days: 91 }, '6m': { label: '6 months', days: 182 } };
+    const today = new Date(2026, 10, 27);
+    const pat = [18, 0, 22, 9, 31, 0, 14, 20, 0, 0, 12, 25, 7, 0, 19, 23, 0, 11, 28, 15, 0, 6, 21, 0, 17, 26, 0, 13];
+    const mins = (i) => pat[(i * 5 + 3) % pat.length];
+    const shade = (m) => m === 0 ? 'background: #fff4e6; border: 1px solid #1b23401f' : m < 10 ? 'background: #c4ebe4; border: 1px solid #c4ebe4' : m < 20 ? 'background: #6fcbbc; border: 1px solid #6fcbbc' : 'background: #19a38f; border: 1px solid #19a38f';
+    const fmt = (d) => d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    const n = R[s.range].days;
+    const all = [];
+    for (let i = n - 1; i >= 0; i--) { const d = new Date(today); d.setDate(today.getDate() - i); all.push({ d, i, m: mins(i) }); }
+    const one = s.range === '1w';
+    const size = s.range === '6m' ? 14 : s.range === '3m' ? 22 : 30;
+    const cellStyle = (x, on) => one
+      ? 'height: 72px; border-radius: 16px; cursor: pointer; padding: 0; color: #1b2340; font-size: 13px; font-weight: 600; ' + shade(x.m) + (on ? '; outline: 3px solid #1b2340; outline-offset: 2px' : '')
+      : 'width: ' + size + 'px; height: ' + size + 'px; border-radius: ' + (size > 16 ? 6 : 4) + 'px; padding: 0; cursor: pointer; ' + shade(x.m) + (on ? '; outline: 2px solid #1b2340; outline-offset: 1px' : '');
+    const mk = (x) => ({
+      label: fmt(x.d) + ', ' + (x.m ? x.m + ' minutes' : 'rest day'),
+      text: one ? x.d.toLocaleDateString('en-GB', { weekday: 'short' }) : '',
+      pressed: s.sel === x.i ? 'true' : 'false',
+      style: cellStyle(x, s.sel === x.i),
+      pick: () => this.setState({ sel: x.i })
+    });
+    let cols;
+    if (one) {
+      cols = [{ style: 'display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; width: 100%', days: all.map(mk) }];
+    } else {
+      const lead = (all[0].d.getDay() + 6) % 7;
+      const cells = Array(lead).fill(null).concat(all);
+      cols = [];
+      for (let c = 0; c < cells.length; c += 7) {
+        cols.push({ style: 'display: grid; grid-template-rows: repeat(7, ' + size + 'px); gap: ' + (size > 16 ? 6 : 4) + 'px', days: cells.slice(c, c + 7).map((x) => x ? mk(x) : { label: '', text: '', pressed: 'false', style: 'width: ' + size + 'px; height: ' + size + 'px; border: none; background: transparent; padding: 0; visibility: hidden', pick: () => {} }) });
       }
-      weeks.push({ days });
     }
-    return { weeks };
+    const selDay = all.find((x) => x.i === s.sel) || all[all.length - 1];
+    const watched = all.filter((x) => x.m > 0);
+    const total = watched.reduce((a, x) => a + x.m, 0);
+    const gap = s.range === '6m' ? 4 : 6;
+    return {
+      range: s.range,
+      ranges: Object.keys(R).map((k) => ({ id: k, label: R[k].label })),
+      pickRange: (e) => this.setState({ range: e.target.value, sel: 0 }),
+      cols,
+      gridStyle: one ? 'display: flex; flex: 1' : 'display: flex; gap: ' + gap + 'px; overflow-x: auto',
+      showWeekdays: !one,
+      weekdayCol: 'display: grid; grid-template-rows: repeat(7, ' + size + 'px); gap: ' + (size > 16 ? 6 : 4) + 'px; padding-right: 4px',
+      weekdayLabels: ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'].map((t) => ({ t, style: 'font-size: 11px; line-height: ' + size + 'px; color: #5b6478' })),
+      detailDay: selDay.i === 0 ? 'Today' : fmt(selDay.d),
+      detailText: selDay.m ? selDay.m + ' minutes watched' : 'Rest day',
+      summary: watched.length + ' days, ' + Math.floor(total / 60) + 'h ' + (total % 60) + 'm in this period'
+    };
   }
 }
 </script>
