@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { languages } from "@/lib/languages";
 import { getHoursByLanguage } from "@/lib/hours/queries";
 import { roadmapPath } from "@/lib/routes";
@@ -26,7 +27,11 @@ export async function HoursCardSlot({ defaultSlug }: { defaultSlug: string }) {
       defaultSlug={defaultSlug}
       languages={choices}
       initialTotals={await getHoursByLanguage(learner.id)}
-      goal={<GoalSlot />}
+      goal={
+        <Suspense fallback={null}>
+          <GoalSlot defaultSlug={defaultSlug} variant="card" />
+        </Suspense>
+      }
     />
   );
 }

@@ -25,7 +25,7 @@ function Registrar({ media }: { media: FakeMedia }) {
 }
 
 let media: FakeMedia;
-const ok = (totalSeconds = 100) => ({ ok: true, accepted: 15, totalSeconds, todaySeconds: 0, stage: "HEAR_IT", chime: false });
+const ok = (totalSeconds = 100) => ({ ok: true, accepted: 15, totalSeconds, todaySeconds: 0, today: "2026-11-27", stage: "HEAR_IT", chime: false });
 
 function setup() {
   media = new FakeMedia();
@@ -111,6 +111,24 @@ describe("WatchCounter", () => {
     await startPlaying();
     await play(16);
     expect(hoursStore.getSnapshot().arz).toBe(4242);
+  });
+
+  it("writes today's seconds and their day into the same store, for the daily goal bar", async () => {
+    setup();
+    record.mockResolvedValue({ ...ok(4242), todaySeconds: 735, today: "2026-11-27" });
+    await startPlaying();
+    await play(16);
+    expect(hoursStore.getSnapshot().arz).toBe(4242);
+    expect(hoursStore.getTodaySnapshot().arz).toEqual({ day: "2026-11-27", seconds: 735 });
+  });
+
+  it("writes neither the total nor today's seconds when the server refuses an interval", async () => {
+    setup();
+    record.mockResolvedValue({ ok: false, code: "rejected" });
+    await startPlaying();
+    await play(16);
+    expect(hoursStore.getSnapshot().arz).toBeUndefined();
+    expect(hoursStore.getTodaySnapshot().arz).toBeUndefined();
   });
 
   it("plays the chime once when the server says an hour was added, and never otherwise", async () => {

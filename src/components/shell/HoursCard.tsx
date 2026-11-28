@@ -10,11 +10,11 @@ type Props = {
   defaultSlug: string;
   languages: HoursLanguages;
   initialTotals?: Readonly<Record<string, number>>;
-  /** The daily goal bar goes here (a later spec); empty until then. */
+  /** The daily goal bar (spec 014); empty for a learner with no goal for this language. */
   goal?: ReactNode;
 };
 
-/** The sidebar's Hours card: the ring, the hours, and a reserved place for the daily goal bar. */
+/** The sidebar's Hours card: the ring, the hours, and the daily goal bar. */
 export function HoursCard({ defaultSlug, languages, initialTotals, goal }: Props) {
   const { slug, seconds } = useHoursView(defaultSlug, languages, initialTotals);
   return (

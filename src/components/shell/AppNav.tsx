@@ -52,7 +52,9 @@ export function AppNav({ children }: { children: ReactNode }) {
               <UserSlot variant="bar" />
             </Suspense>
           </div>
-          <GoalSlot />
+          <Suspense fallback={null}>
+            <GoalSlot defaultSlug={slug} variant="strip" />
+          </Suspense>
         </header>
 
         <div className="flex grow flex-col pb-24 lg:pb-0">{children}</div>

@@ -15,6 +15,10 @@ vi.mock("@/components/shell/HoursPillSlot", () => ({
   HoursPillFallback: () => <Link href="/learn/arabic-egyptian/roadmap">Hours pill</Link>,
 }));
 
+vi.mock("@/components/shell/GoalSlot", () => ({
+  GoalSlot: ({ variant }: { variant: string }) => <div data-goal={variant} />,
+}));
+
 beforeEach(() => {
   pathname.value = "/learn/arabic-egyptian";
 });
@@ -39,6 +43,17 @@ const links = (root: HTMLElement) => within(root).getAllByRole("link", { hidden:
 const labels = (root: HTMLElement) => links(root).map((a) => a.textContent);
 const names = (root: HTMLElement) =>
   [...root.querySelectorAll<HTMLElement>("a[href], button")].map((el) => el.getAttribute("aria-label") ?? el.textContent);
+
+describe("AppNav: the daily goal strip (spec 014)", () => {
+  it("puts the strip under the phone top bar, inside the phone-only header, once", () => {
+    setup();
+    const strips = document.querySelectorAll("[data-goal=strip]");
+    expect(strips).toHaveLength(1);
+    expect(topBar().contains(strips[0])).toBe(true);
+    expect(topBar().className).toContain("lg:hidden");
+    expect(sidebar().querySelector("[data-goal]")).toBeNull();
+  });
+});
 
 describe("AppNav: one navigation, two arrangements", () => {
   it("has a sidebar for wide screens and a top bar and tab bar for phones, hidden by CSS only", () => {
@@ -83,10 +98,10 @@ describe("AppNav: one navigation, two arrangements", () => {
     expect(within(topBar()).getByRole("button", { name: "Your account (bar)", hidden: true })).toBeTruthy();
   });
 
-  it("reserves an empty place for the daily goal under the top bar", () => {
+  it("holds the top bar row and then the daily goal strip, in that order", () => {
     setup();
-    // The top bar holds only its row; the goal slot renders nothing until the goal spec fills it.
-    expect(topBar().children).toHaveLength(1);
+    expect(topBar().children).toHaveLength(2);
+    expect((topBar().children[1] as HTMLElement).dataset.goal).toBe("strip");
   });
 
   it("keeps the page between the top bar and the tab bar so nothing is covered", () => {

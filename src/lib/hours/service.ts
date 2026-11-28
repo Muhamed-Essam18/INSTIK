@@ -84,7 +84,7 @@ export type HeartbeatInput = {
 };
 
 export type HeartbeatResult =
-  | { ok: true; accepted: number; totalSeconds: number; todaySeconds: number; stage: Stage; chime: boolean }
+  | { ok: true; accepted: number; totalSeconds: number; todaySeconds: number; today: string; stage: Stage; chime: boolean }
   | { ok: false; code: "no-profile" | "unknown-video" | "rejected" };
 
 export async function recordHeartbeat(input: HeartbeatInput): Promise<HeartbeatResult> {
@@ -175,6 +175,8 @@ export async function recordHeartbeat(input: HeartbeatInput): Promise<HeartbeatR
       accepted,
       totalSeconds: totals.totalSeconds,
       todaySeconds: await todaySecondsIn(tx, input.userId, input.languageCode, today),
+      // The local day these seconds belong to, so the daily goal bar can tell a value from yesterday (spec 014).
+      today,
       stage,
       chime: crossed && (user?.hourSound ?? false),
     };

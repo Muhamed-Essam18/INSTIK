@@ -33,6 +33,30 @@ export async function getHoursByLanguage(userId: string): Promise<Record<string,
   return out;
 }
 
+export type DailyGoals = {
+  timeZone: string;
+  /** The learner's local day, "YYYY-MM-DD". */
+  today: string;
+  goals: Record<string, { minutesPerDay: number; todaySeconds: number }>;
+};
+
+/**
+ * The daily goal bar's numbers for every language the learner has a profile in: the goal from the profile and today's counted watching,
+ * with "today" decided in the learner's time zone like everywhere else. Added time is never read, so it cannot move the bar.
+ */
+export async function getDailyGoals(userId: string, nowMs = Date.now()): Promise<DailyGoals> {
+  const timeZone = await getTimeZone(userId);
+  const today = todayIn(timeZone, nowMs);
+  const [profiles, rows] = await Promise.all([
+    db().learnerLanguage.findMany({ where: { userId }, select: { languageCode: true, minutesPerDay: true } }),
+    db().watchSession.groupBy({ by: ["languageCode"], where: { userId, day: dayToDate(today) }, _sum: { seconds: true } }),
+  ]);
+  const seconds = new Map(rows.map((r) => [r.languageCode, r._sum.seconds ?? 0]));
+  const goals: DailyGoals["goals"] = {};
+  for (const p of profiles) goals[p.languageCode] = { minutesPerDay: p.minutesPerDay, todaySeconds: Math.round(seconds.get(p.languageCode) ?? 0) };
+  return { timeZone, today, goals };
+}
+
 export type LanguageHours = {
   today: string;
   timeZone: string;
