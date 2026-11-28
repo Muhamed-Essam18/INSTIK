@@ -16,6 +16,17 @@ type Props = {
 
 const ORDER: Record<string, number> = { "1w": 0, "1m": 1, "3m": 2, "6m": 3 };
 
+/** "Today · 14 minutes watched" with the day in bold, as in the design. */
+function Detail({ text }: { text: string }) {
+  const at = text.indexOf(" · ");
+  return (
+    <>
+      <strong>{text.slice(0, at)}</strong>
+      {text.slice(at)}
+    </>
+  );
+}
+
 /**
  * The small client part of "Your rhythm": the "Show" dropdown, the selected day and the line under the calendar, roving tabindex and arrow keys.
  * The days themselves are server-rendered buttons passed in as children; this component only reads their data attributes.
@@ -93,7 +104,7 @@ export function RhythmShell({ initialRange, today, todayMinutes, days, footer }:
   }
 
   return (
-    <section aria-labelledby="rhythm-heading" className="flex min-w-0 flex-[1_1_520px] flex-col gap-space-4 rounded-lg bg-paper p-space-8">
+    <section aria-labelledby="rhythm-heading" className="flex min-w-0 flex-[1_1_520px] flex-col gap-space-4 rounded-lg bg-paper p-space-6 sm:p-space-8">
       <div className="flex flex-wrap items-center gap-space-3">
         <h2 id="rhythm-heading" className="m-0 grow font-display text-[26px] leading-8 font-extrabold text-ink">
           Your rhythm
@@ -118,7 +129,7 @@ export function RhythmShell({ initialRange, today, todayMinutes, days, footer }:
       <div ref={root} className="rhythm flex min-w-0 flex-col gap-space-4" data-range={range} onClick={onClick} onKeyDown={onKeyDown}>
         {days}
         <p aria-live="polite" className="m-0 rounded-md bg-cream px-space-4 py-space-3 text-body text-ink">
-          {detailText(selected.day, selected.minutes, today)}
+          <Detail text={detailText(selected.day, selected.minutes, today)} />
         </p>
         {footer}
       </div>

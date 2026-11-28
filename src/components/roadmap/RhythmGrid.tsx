@@ -40,7 +40,7 @@ export function RhythmGrid({ rhythm, range }: { rhythm: Rhythm; range: RangeId }
 
   const days = (
     <>
-      <div className="rhythm-tiles-view grid grid-cols-7 gap-[10px]" role="group" aria-label="Days you watched, last 7 days">
+      <div className="rhythm-tiles-view" role="group" aria-label="Days you watched, last 7 days">
         {rhythm.tiles.map((d) => (
           <DayButton key={d.day} d={d} today={today} tile />
         ))}

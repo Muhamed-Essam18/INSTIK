@@ -124,6 +124,21 @@ body {
 .rhythm:not([data-range="1w"]) .rhythm-tiles-view {
   display: none;
 }
+.rhythm-tiles-view {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (min-width: 480px) {
+  .rhythm-tiles-view {
+    gap: 10px;
+  }
+}
+/* Room inside the scroll box so the selected day's outline is not cut off at its edges (the negative margin keeps the layout where it was). */
+.rhythm-scroll {
+  padding: 3px;
+  margin: -3px;
+}
 .rhythm-cols {
   display: flex;
   gap: var(--gap);
@@ -162,6 +177,11 @@ body {
   font-weight: 600;
   line-height: 18px;
   white-space: pre-line;
+}
+@media (max-width: 479px) {
+  .rhythm-tile {
+    font-size: 12px;
+  }
 }
 .rhythm-cell[data-step="0"],
 .rhythm-tile[data-step="0"],

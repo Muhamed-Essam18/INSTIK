@@ -117,7 +117,7 @@ describe("RhythmGrid", () => {
     const empty = buildRhythm({ today, secondsByDay: {}, addedMinutesByDay: {} });
     setup("3m", empty);
     expect(screen.getAllByText("0 days, 0h 0m in this period").length).toBe(4);
-    expect(screen.getByText("Today · Rest day")).toBeTruthy();
+    expect(document.querySelector("[aria-live='polite']")?.textContent).toBe("Today · Rest day");
   });
 
   it("uses no streak, missed or lost wording beyond the 'No streaks' line", () => {
