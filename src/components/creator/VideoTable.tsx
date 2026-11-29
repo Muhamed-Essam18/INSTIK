@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { VideoRow } from "@/lib/creator/list";
+import { Thumbnail } from "@/components/thumbnails/Thumbnail";
 import { creatorUploadPath } from "@/lib/routes";
 import { StatusBadge } from "./StatusBadge";
 
@@ -38,7 +39,8 @@ export function VideoTable({ rows, filterLabel }: { rows: readonly VideoRow[]; f
           {rows.map((row) => (
             <tr key={row.id} className="border-b border-hairline align-top last:border-b-0">
               <th scope="row" className={`${td} font-semibold`}>
-                <Link href={row.href} className="inline-flex min-h-11 items-center">
+                <Link href={row.href} className="inline-flex min-h-11 items-center gap-space-3">
+                  <Thumbnail thumbnail={row.thumbnail} title={row.title} decorative sizes="96px" className="w-24 shrink-0" />
                   {row.title}
                 </Link>
               </th>

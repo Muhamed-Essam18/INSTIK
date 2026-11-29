@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { lengthLabel, shortDate, stageName } from "@/lib/review/format";
 import type { QueueRow } from "@/lib/review/service";
+import { Thumbnail } from "@/components/thumbnails/Thumbnail";
 import { ownerReviewVideoPath } from "@/lib/routes";
 
 const th = "px-space-4 py-space-3 font-semibold";
@@ -48,7 +49,8 @@ export function QueueTable({ rows, list }: { rows: readonly QueueRow[]; list: "r
             return (
               <tr key={row.id} className="border-b border-hairline align-top last:border-b-0">
                 <th scope="row" className={`${td} font-semibold`}>
-                  <Link href={ownerReviewVideoPath(row.id)} className="inline-flex min-h-11 items-center">
+                  <Link href={ownerReviewVideoPath(row.id)} className="inline-flex min-h-11 items-center gap-space-3">
+                    <Thumbnail thumbnail={row.thumbnail} title={row.title || "Untitled"} decorative sizes="96px" className="w-24 shrink-0" />
                     {row.title || "Untitled"}
                   </Link>
                 </th>

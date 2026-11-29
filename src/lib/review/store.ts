@@ -2,6 +2,10 @@ import "server-only";
 import { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import type { VideoStatusName } from "@/lib/content/status";
+import { thumbnailPreviewPath } from "@/lib/routes";
+import { hasFrame, resolveForVideo } from "@/lib/thumbnails/resolve";
+import { effectiveMoment, type ResolvedThumbnail } from "@/lib/thumbnails/rules";
+import type { ThumbnailImage } from "@/lib/thumbnails/types";
 import type { GlossaryRow } from "./glossary";
 import { parseChecks } from "./rules";
 import type { SegmentRecord } from "./segments";
@@ -26,10 +30,22 @@ const videoSelect = {
   durationSeconds: true,
   playbackId: true,
   reviewChecks: true,
+  thumbnailMoment: true,
+  thumbnailVersion: true,
+  thumbnails: { select: { slot: true, url: true, width: true, height: true, bytes: true } },
   host: { select: { name: true, user: { select: { name: true, email: true } } } },
 } satisfies Prisma.VideoSelect;
 
 type VideoRow = Prisma.VideoGetPayload<{ select: typeof videoSelect }>;
+
+/** What learners will see for this video, through the preview route (it checks the owner; no Mux address reaches the page). */
+const thumbnailOf = (row: VideoRow): ResolvedThumbnail =>
+  resolveForVideo(row, hasFrame(row) ? thumbnailPreviewPath(row.id, effectiveMoment(row.thumbnailMoment, row.durationSeconds ?? 0), row.thumbnailVersion) : null);
+
+const imageOf = (row: VideoRow, slot: "CREATOR" | "OWNER"): ThumbnailImage | null => {
+  const found = row.thumbnails.find((t) => t.slot === slot);
+  return found ? { url: found.url, width: found.width, height: found.height, bytes: found.bytes } : null;
+};
 
 const toVideo = (row: VideoRow): ReviewVideo => ({
   id: row.id,
@@ -46,6 +62,9 @@ const toVideo = (row: VideoRow): ReviewVideo => ({
   checks: parseChecks(row.reviewChecks),
   creatorName: row.host.name.trim() || row.host.user?.name?.trim() || "the creator",
   creatorEmail: row.host.user?.email ?? null,
+  thumbnail: thumbnailOf(row),
+  thumbnailImages: { creator: imageOf(row, "CREATOR"), owner: imageOf(row, "OWNER") },
+  thumbnailMoment: row.thumbnailMoment,
 });
 
 const toSegment = (row: { id: string; position: number; start: number; end: number; script: string; transliteration: string | null; english: string | null; revision: number }): SegmentRecord => ({
@@ -155,6 +174,7 @@ const queueRow = (row: VideoRow & { _count: { segments: number }; events: { crea
   proposedStage: row.proposedStage,
   durationSeconds: row.durationSeconds,
   segmentCount: row._count.segments,
+  thumbnail: thumbnailOf(row),
   since: row.events[0]?.createdAt ?? row.createdAt,
 });
 
@@ -170,12 +190,13 @@ export const prismaReviewStore: ReviewStore = {
         // The date the video came into this status most recently.
         events: { where: { toStatus: status }, orderBy: { createdAt: "desc" }, take: 1, select: { createdAt: true } },
       }) satisfies Prisma.VideoSelect;
-    const [inReview, waiting, approvedSince] = await Promise.all([
+    const [inReview, waiting, approvedSince, thumbnailsWaiting] = await Promise.all([
       db().video.findMany({ where: { status: "IN_REVIEW", deletedAt: null }, select: select("IN_REVIEW") }),
       db().video.findMany({ where: { status: "CHANGES_REQUESTED", deletedAt: null }, select: select("CHANGES_REQUESTED") }),
       db().videoStatusEvent.count({ where: { toStatus: "APPROVED", createdAt: { gte: since }, video: { deletedAt: null } } }),
+      db().video.count({ where: { status: "APPROVED", deletedAt: null, thumbnails: { some: { slot: "WAITING" } } } }),
     ]);
-    return { inReview: inReview.map(queueRow), waiting: waiting.map(queueRow), approvedSince };
+    return { inReview: inReview.map(queueRow), waiting: waiting.map(queueRow), approvedSince, thumbnailsWaiting };
   },
 
   async detail(videoId) {

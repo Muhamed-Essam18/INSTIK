@@ -4,6 +4,8 @@ import type { CreatorVideo, StatusHistoryEntry } from "@/lib/content/creator-rea
 import type { VideoStatusName } from "@/lib/content/status";
 import { stageLabel, stages, type StageSlug } from "@/lib/content/taxonomy";
 import { creatorVideoPath } from "@/lib/routes";
+import type { ResolvedThumbnail } from "@/lib/thumbnails/rules";
+import type { ThumbnailEventRecord } from "@/lib/thumbnails/service";
 import { displayStatus, listFor, shortNote, type Display, type Filter } from "./rules";
 
 export type VideoRow = {
@@ -16,6 +18,8 @@ export type VideoRow = {
   note: string | null;
   isLive: boolean;
   updated: string;
+  /** What learners see (or will see) for this video. */
+  thumbnail: ResolvedThumbnail;
 };
 
 const stageText = (slug: string | null): string | null =>
@@ -43,6 +47,7 @@ export function rowsFor(videos: readonly CreatorVideo[], filter: Filter, now: Da
         note: shortNote(video.latestNote),
         isLive: display.key === "live",
         updated: shortDate(video.updatedAt, now),
+        thumbnail: video.thumbnail,
       };
     });
 }
@@ -83,6 +88,40 @@ export function dateTime(date: Date): string {
   const day = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(date);
   const time = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: "UTC" }).format(date);
   return `${day}, ${time}`;
+}
+
+/** The creator-side words for a thumbnail change (spec 013, FR-015). */
+export function thumbnailHistoryLabel(kind: ThumbnailEventRecord["kind"]): string {
+  switch (kind) {
+    case "ADDED":
+      return "Thumbnail added";
+    case "REPLACED":
+      return "Thumbnail replaced";
+    case "REMOVED":
+      return "Thumbnail removed";
+    case "MOMENT_SET":
+      return "Thumbnail frame chosen";
+    case "APPROVED":
+      return "Thumbnail approved";
+    case "DECLINED":
+      return "Thumbnail declined";
+  }
+}
+
+/** Thumbnail changes as history entries: "You" when the person asking made the change, otherwise "Instik". */
+export function thumbnailHistoryItems(events: readonly ThumbnailEventRecord[], viewerId: string): HistoryItem[] {
+  return events.map((e) => ({
+    label: thumbnailHistoryLabel(e.kind),
+    when: dateTime(e.createdAt),
+    by: e.actorId === viewerId ? "You" : "Instik",
+    note: e.note?.trim() || null,
+    iso: e.createdAt.toISOString(),
+  }));
+}
+
+/** Status entries and thumbnail entries together, newest first. */
+export function mergeHistory(...lists: HistoryItem[][]): HistoryItem[] {
+  return lists.flat().sort((a, b) => b.iso.localeCompare(a.iso));
 }
 
 /** Every status change, newest first, with when, who (You or Instik) and the note. */

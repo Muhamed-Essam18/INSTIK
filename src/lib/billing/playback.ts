@@ -90,3 +90,18 @@ export function signPreviewTokens(
   const outcome = issuePlaybackTokens({ playbackId: video.playbackId ?? undefined, durationSeconds: video.durationSeconds ?? 0 }, now, context);
   return outcome.status === "tokens" ? outcome.tokens : null;
 }
+
+export type FrameParams = { time: number; width: number; fit_mode: string };
+
+/**
+ * A token for one Mux still frame (audience "t"). Mux checks the parameters of a signed thumbnail against the token's claims, so the
+ * claims carry the same time, width and fit_mode as the address (spec 013, research R5). Null when there is no signing key.
+ * Callers: the thumbnail frame address builder only; the frame is a single still, never the video.
+ */
+export function signFrameToken(playbackId: string, params: FrameParams, lifetimeSeconds: number, now: Date = new Date()): string | null {
+  const { MUX_SIGNING_KEY_ID: keyId, MUX_SIGNING_PRIVATE_KEY: key } = env();
+  if (!keyId || !key) return null;
+  const pem = Buffer.from(key, "base64").toString("utf8");
+  const exp = Math.floor(now.getTime() / 1000) + lifetimeSeconds;
+  return sign({ sub: playbackId, aud: "t", exp, ...params }, keyId, pem);
+}

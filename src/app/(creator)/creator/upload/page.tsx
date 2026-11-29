@@ -7,6 +7,7 @@ import { getLanguageByCode } from "@/lib/languages";
 import { languageName } from "@/lib/language-name";
 import { uploadsEnabled } from "@/lib/mux/client";
 import { creatorUploadPath } from "@/lib/routes";
+import { thumbnailFilesEnabled } from "@/lib/thumbnails/file-store";
 import { requireCreator } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Upload a video · Instik creator", robots: { index: false } };
@@ -28,6 +29,7 @@ async function UploadScreen() {
         languageLabel={language ? languageName(language) : "Not set yet"}
         hostComplete={profile?.complete ?? false}
         uploadsEnabled={uploadsEnabled()}
+        thumbnailsEnabled={thumbnailFilesEnabled()}
         paused={actor.paused === true}
       />
     </div>

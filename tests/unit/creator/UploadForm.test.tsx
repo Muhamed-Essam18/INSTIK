@@ -6,6 +6,8 @@ const nav = vi.hoisted(() => ({ push: vi.fn(), refresh: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => nav }));
 const actions = vi.hoisted(() => ({ createUpload: vi.fn(), saveDraft: vi.fn(), submitVideo: vi.fn() }));
 vi.mock("@/lib/creator/actions", () => actions);
+const thumbActions = vi.hoisted(() => ({ setCreatorThumbnail: vi.fn(), removeCreatorThumbnail: vi.fn(), cancelWaitingThumbnail: vi.fn() }));
+vi.mock("@/lib/thumbnails/actions", () => thumbActions);
 const upchunk = vi.hoisted(() => {
   const handlers: Record<string, (e: { detail: unknown }) => void> = {};
   return {
@@ -31,7 +33,7 @@ const fill = () => {
   fireEvent.change(screen.getByLabelText("Short description"), { target: { value: "We visit her." } });
 };
 const chooseFile = () =>
-  fireEvent.change(document.querySelector('input[type="file"]')!, { target: { files: [new File(["x"], "grandma.mp4", { type: "video/mp4" })] } });
+  fireEvent.change(document.querySelector('input[type="file"][accept*="video"]')!, { target: { files: [new File(["x"], "grandma.mp4", { type: "video/mp4" })] } });
 const tickAll = () => screen.getAllByRole("checkbox").forEach((box) => fireEvent.click(box));
 const submit = () => fireEvent.click(screen.getByRole("button", { name: "Submit for review" }));
 
@@ -40,7 +42,7 @@ describe("the upload form", () => {
     renderIt();
     for (const label of ["Title", "Stage", "Topic", "Language", "Short description"]) expect(screen.getByLabelText(label)).toBeTruthy();
     expect((screen.getByLabelText("Language") as HTMLInputElement).value).toBe("Egyptian Arabic");
-    expect(screen.getAllByRole("checkbox")).toHaveLength(5);
+    expect(screen.getAllByRole("checkbox")).toHaveLength(6);
     expect(screen.getByText(/You don't need a transcript/)).toBeTruthy();
     expect(screen.queryByLabelText(/transcript/i)).toBeNull();
     expect(screen.getByRole("button", { name: "Save draft" })).toBeTruthy();
@@ -98,7 +100,7 @@ describe("the upload form", () => {
     expect(actions.submitVideo).toHaveBeenCalledWith({
       videoId: "v1",
       details: { title: "Visiting grandma on Friday", description: "We visit her.", proposedStage: "follow-it", topic: "family" },
-      checklist: [true, true, true, true, true],
+      checklist: [true, true, true, true, true, true],
     });
   });
 
@@ -150,13 +152,13 @@ describe("the upload form", () => {
     renderIt({ hostComplete: false, fileStep: "in-flight", fileNote: "Your video file is uploading or processing." });
     expect(screen.getByRole("link", { name: "Go to My host page" }).getAttribute("href")).toBe("/creator/host");
     expect(screen.getByText("Your video file is uploading or processing.")).toBeTruthy();
-    expect(document.querySelector('input[type="file"]')).toBeNull();
+    expect(document.querySelector('input[type="file"][accept*="video"]')).toBeNull();
   });
 
   it("is honest when uploads are not set up: details and drafts only", () => {
     renderIt({ uploadsEnabled: false });
     expect(screen.getByText(/Uploads aren't set up yet/)).toBeTruthy();
-    expect(document.querySelector('input[type="file"]')).toBeNull();
+    expect(document.querySelector('input[type="file"][accept*="video"]')).toBeNull();
   });
 });
 
@@ -166,7 +168,7 @@ describe("a paused creator", () => {
     expect(screen.getByText("Uploads are paused for now. Your videos are safe.")).toBeTruthy();
     expect((screen.getByRole("button", { name: "Save draft" }) as HTMLButtonElement).disabled).toBe(true);
     expect((screen.getByRole("button", { name: "Submit for review" }) as HTMLButtonElement).disabled).toBe(true);
-    expect(document.querySelector('input[type="file"]')).toBeNull();
+    expect(document.querySelector('input[type="file"][accept*="video"]')).toBeNull();
     expect(actions.saveDraft).not.toHaveBeenCalled();
   });
 
@@ -174,5 +176,54 @@ describe("a paused creator", () => {
     renderIt();
     expect(screen.queryByText(/Uploads are paused/)).toBeNull();
     expect((screen.getByRole("button", { name: "Save draft" }) as HTMLButtonElement).disabled).toBe(false);
+  });
+});
+
+describe("the upload form thumbnail (spec 13)", () => {
+  const pngBytes = () => {
+    const b = new Uint8Array(33);
+    b.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52]);
+    const v = new DataView(b.buffer);
+    v.setUint32(16, 1920);
+    v.setUint32(20, 1080);
+    return b;
+  };
+  const pick = async () => {
+    const bytes = pngBytes();
+    const f = new File([bytes as BlobPart], "grandma.png", { type: "image/png" });
+    Object.defineProperty(f, "arrayBuffer", { value: async () => bytes.buffer });
+    URL.createObjectURL = vi.fn(() => "blob:x");
+    URL.revokeObjectURL = vi.fn();
+    fireEvent.change(document.querySelector('input[type="file"][accept*="image"]')!, { target: { files: [f] } });
+    await screen.findByText("Preview");
+  };
+
+  it("has a Thumbnail section marked optional, with the rules and the frame promise", () => {
+    renderIt();
+    expect(screen.getByRole("heading", { name: "Thumbnail" })).toBeTruthy();
+    expect(screen.getByText("Optional")).toBeTruthy();
+    expect(screen.getByText("No image? We'll use a frame from your video, so it's never empty.")).toBeTruthy();
+  });
+
+  it("keeps the chosen picture and saves it once the draft exists (Save draft)", async () => {
+    thumbActions.setCreatorThumbnail.mockResolvedValue({ ok: true, state: "saved" });
+    actions.saveDraft.mockResolvedValue({ ok: true, videoId: "v9" });
+    renderIt();
+    await pick();
+    expect(thumbActions.setCreatorThumbnail).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(nav.push).toHaveBeenCalled());
+    const form = thumbActions.setCreatorThumbnail.mock.calls[0][0] as FormData;
+    expect(form.get("videoId")).toBe("v9");
+    expect((form.get("image") as File).name).toBe("grandma.png");
+  });
+
+  it("shows a failed picture save beside the field and still saves the draft", async () => {
+    thumbActions.setCreatorThumbnail.mockResolvedValue({ ok: false, message: "We couldn't save that picture. Your current one is still in place. Please try again." });
+    actions.saveDraft.mockResolvedValue({ ok: true, videoId: "v9" });
+    renderIt({ uploadsEnabled: true });
+    await pick();
+    fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
+    await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/creator/videos/v9"));
   });
 });

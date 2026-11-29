@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { filterVideos, isSearching, type LibraryVideo } from "@/lib/content/search";
 import { stageLabel, stages, topicLabel, topics, type StageSlug, type TopicSlug } from "@/lib/content/taxonomy";
-import { FilterGroup } from "./FilterGroup";
+import { FilterSelect } from "./FilterSelect";
 import { VideoCard } from "./VideoCard";
 
 // Static until the learner's own stage is known (set in onboarding, a later spec).
 const YOUR_STAGE: StageSlug = "follow-it";
 
-const stageOptions = stages.map((s) => ({ value: s.slug, label: s.label }));
+const stageOptions = stages.map((s) => ({ value: s.slug, label: s.slug === YOUR_STAGE ? `${s.label} (my stage)` : s.label }));
 const topicOptions = topics.map((t) => ({ value: t.slug, label: t.label }));
 
 const plural = (n: number) => `${n} video${n === 1 ? "" : "s"}`;
@@ -53,14 +53,14 @@ export function LibraryBrowser({ languageSlug, videos }: Props) {
         </label>
       </div>
 
-      <div className="flex flex-col gap-space-3">
-        <FilterGroup label="Stage" options={stageOptions} selected={stage} onSelect={setStage} />
-        <FilterGroup
-          label="Topic"
-          options={topicOptions}
-          selected={topic}
-          onSelect={(value) => setTopic((current) => (current === value ? null : value))}
+      <div className="flex flex-wrap gap-space-4">
+        <FilterSelect
+          label="Stage"
+          options={stageOptions}
+          value={stage}
+          onChange={(value) => setStage(value ?? YOUR_STAGE)}
         />
+        <FilterSelect label="Topic" options={topicOptions} value={topic} onChange={setTopic} allLabel="All topics" />
       </div>
 
       <div className="flex flex-wrap items-center gap-space-3">

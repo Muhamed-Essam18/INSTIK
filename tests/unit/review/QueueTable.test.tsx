@@ -14,6 +14,7 @@ const row = (extra: Partial<QueueRow> & Pick<QueueRow, "id" | "title">): QueueRo
   waiting: "4 days",
   badge: "Needs review",
   hasTranscript: false,
+  thumbnail: { kind: "none" },
   ...extra,
 });
 

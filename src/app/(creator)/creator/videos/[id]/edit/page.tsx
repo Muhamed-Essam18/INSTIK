@@ -9,6 +9,7 @@ import { getLanguageByCode } from "@/lib/languages";
 import { languageName } from "@/lib/language-name";
 import { uploadsEnabled } from "@/lib/mux/client";
 import { creatorVideoEditPath, creatorVideoPath } from "@/lib/routes";
+import { thumbnailFilesEnabled } from "@/lib/thumbnails/file-store";
 import { requireCreator } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Edit video · Instik creator", robots: { index: false } };
@@ -36,12 +37,13 @@ async function EditScreen({ params }: { params: Promise<{ id: string }> }) {
         <p className="m-0 text-body-lg text-slate">{display.label}</p>
       </div>
       <UploadForm
-        video={{ id: video.id, title: video.title, description: video.description, proposedStage: video.proposedStage, topic: video.topic }}
+        video={{ id: video.id, title: video.title, description: video.description, proposedStage: video.proposedStage, topic: video.topic, thumbnail: video.thumbnailImages.creator }}
         fileStep={fileStep}
         fileNote={fileNote}
         languageLabel={language ? languageName(language) : video.languageCode}
         hostComplete={profile?.complete ?? false}
         uploadsEnabled={uploadsEnabled()}
+        thumbnailsEnabled={thumbnailFilesEnabled()}
         paused={actor.paused === true}
       />
     </div>

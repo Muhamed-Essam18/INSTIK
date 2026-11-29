@@ -71,6 +71,7 @@ export function useWatchCounter({ languageCode, videoSlug }: Options): void {
         queue = ack(queue, item.id);
         if (result.ok) {
           hoursStore.set(languageCode, result.totalSeconds);
+          hoursStore.setToday(languageCode, result.today, result.todaySeconds);
           if (result.chime && !disposed) playChime();
         }
       }

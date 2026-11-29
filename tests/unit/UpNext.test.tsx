@@ -52,3 +52,10 @@ describe("UpNext", () => {
     expect(screen.queryByRole("button", { name: /more/i })).toBeNull();
   });
 });
+
+describe("UpNext thumbnails (spec 13)", () => {
+  it("shows each video's picture", () => {
+    render(<UpNext languageSlug="arabic-egyptian" videos={[{ ...video("bread", "Buying bread", "Omar"), thumbnail: { kind: "frame", src: "/f?t=1" } }]} />);
+    expect(screen.getByAltText("Buying bread")).toBeTruthy();
+  });
+});

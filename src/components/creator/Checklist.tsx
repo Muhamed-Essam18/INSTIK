@@ -9,7 +9,7 @@ type Props = {
   error?: string;
 };
 
-/** "Before you submit": the five items from the design, each a real checkbox. Submitting needs every one ticked. */
+/** "Before you submit": the six items from the design, each a real checkbox. Submitting needs every one ticked. */
 export function Checklist({ checked, onChange, error }: Props) {
   const errorId = useId();
   return (

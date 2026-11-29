@@ -12,14 +12,21 @@ export function initialFor(learner: { name: string | null; email: string }): str
   return (Array.from(source)[0] ?? "?").toUpperCase();
 }
 
-/** Reads the session, so the header renders it behind its own Suspense boundary. */
-export async function UserSlot() {
+/** `sidebar`: photo and name at the foot of the sidebar. `bar`: the photo alone in the phone top bar. */
+export type UserSlotVariant = "sidebar" | "bar";
+
+/** Reads the session, so the navigation renders it behind its own Suspense boundary. */
+export async function UserSlot({ variant = "bar" }: { variant?: UserSlotVariant } = {}) {
   const learner = await getLearner();
   if (!learner) {
     return (
       <Link
         href={signInPath()}
-        className="inline-flex min-h-11 items-center rounded-md px-space-3 text-label text-ink underline"
+        className={
+          variant === "sidebar"
+            ? "flex min-h-11 w-full items-center rounded-md px-3.5 text-label text-ink underline hover:bg-coral-tint"
+            : "inline-flex min-h-11 items-center rounded-md px-space-3 text-label text-ink underline"
+        }
       >
         Sign in
       </Link>
@@ -30,7 +37,13 @@ export async function UserSlot() {
   const actor = await getActor().catch(() => null);
   return (
     <>
-      <AccountButton initial={initialFor(learner)} panels={actor ? panelLinksFor(actor) : []} />
+      <AccountButton
+        initial={initialFor(learner)}
+        image={learner.image}
+        panels={actor ? panelLinksFor(actor) : []}
+        name={variant === "sidebar" ? learner.name?.trim() || learner.email : undefined}
+        menuPlacement={variant === "sidebar" ? "above" : "below"}
+      />
       <DeviceImport languages={languages.map(({ slug, code }) => ({ slug, code }))} />
     </>
   );

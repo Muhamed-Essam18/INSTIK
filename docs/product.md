@@ -16,7 +16,7 @@ Audience: adults studying on their own, English interface. Not for children, exa
 2. **Onboarding**: choose a language (Egyptian Arabic available; others show "Join the waitlist"), self-pick level (an optional listening check, never forced), choose usual minutes per day, create an account (Google or email magic link).
 3. **Library**: "pick up where you left off", stage and topic filters, search, video cards. The list ends. No infinite scroll.
 4. **Video player + interactive transcript**: the video with slow speed and back-5-seconds; transcript synced to playback; toggles for Arabic script, tashkeel, transliteration and English (the choice is remembered); tap a word for its meaning, transliteration and audio; host card; the optional فاهم؟ check (no score); Up next with autoplay OFF by default.
-5. **Done for today**: shown when the learner reaches their usual minutes. Today's minutes, total hours, this week's rhythm, "See your roadmap", and a quiet "I have a bit more time".
+5. **Done for today**: shown when the learner reaches their usual minutes. Today's minutes, total hours, this week's rhythm, "See your roadmap", and a quiet "I have a bit more time". A calm daily goal bar ("Today · 12 of 20 min", from the same honest watch time, resetting at local midnight, never red) sits in the sidebar Hours card and under the phone top bar for signed-in learners.
 6. **Hours, roadmap and rhythm**: the total hours counter, four stages with the current position, an 8-week rhythm calendar of days watched, add time outside Instik, session settings (minutes per day, reminders off by default, optional sound when an hour is added).
 7. **Host page**: photo, name in Latin and Arabic, short story, topics, videos with this host.
 8. **Pricing**: Free and Full access, monthly or yearly, FAQ. Prices are placeholders until decided.
@@ -26,14 +26,14 @@ The MVP started without any admin panel (content as files). That changed in Nove
 ### Creator panel (invite only)
 
 9. **Dashboard**: videos uploaded, in review, approved and with changes requested; this month's counted views, watch hours, unique learners and average completion; views per week; earnings (estimated this month, last month final, next payout); top videos with their فاهم؟ answers; requests from Instik (open requests are written by the owners and shown to every creator).
-10. **Upload a video**: direct upload with progress, title, stage, topic, language, description and a pre-submit checklist. Creators do not write transcripts.
+10. **Upload a video**: direct upload with progress, title, stage, topic, language, description, an optional thumbnail image (preview, replace, remove) and a pre-submit checklist that includes "My thumbnail, if I add one, shows me or the scene, with no large text." Creators do not write transcripts.
 11. **My videos**: every video with its status, latest note from Instik and views.
-12. **Video status**: the note from Instik, the full status history, upload a new version.
+12. **Video status**: the note from Instik, the full status history, upload a new version, and the thumbnail (what learners see now, add, replace or remove the creator's image, and a "Waiting for review" state when a new image on a live video has not been approved yet).
 
 ### Owner panel (Instik)
 
 13. **Review queue**: oldest first, with counts.
-14. **Review and transcript**: player, review checklist, stage and access (free or full) set by Instik, the transcript editor, and Reject / Request changes / Approve and publish. A note is required for reject and changes; approve needs the full checklist.
+14. **Review and transcript**: player, review checklist, stage and access (free or full) set by Instik, thumbnail controls (an optional owner image, the moment for the automatic frame, and approve or decline a creator image waiting on a live video), the transcript editor, and Reject / Request changes / Approve and publish. A note is required for reject and changes; approve needs the full checklist.
 15. **Creators**: invite by email (one-time link, expires after 7 days), pause and resume, per-creator stats.
 16. **Earnings**: monthly statement from gross revenue to net, the 80/20 split, each creator's share, mark as paid, close the month. Until a payment gateway is chosen, an owner enters each month's revenue (gross, VAT, payment fees, refunds) by hand; a correction to a closed month is entered as an adjustment in the open month and shared 80/20. The owner panel also has a Requests page (content requests for creators) and an Access page (give or remove full access to any account by hand, every change recorded).
 
@@ -58,6 +58,7 @@ Hours, Roadmap, Hosts, Up next, Done for today. Stages: Hear it → Follow it �
 - The database stores everything about a video except the file: title, slug, language, variety, stage, topic, creator, duration, access (free or full, set by Instik), Mux asset and playback IDs, status, transcript segments and glossary links.
 - Video status follows one path: Draft → Uploading → Processing → In review → Approved (live). From review it can go to Changes requested (back to the creator) or Rejected. Every change is stored with who, when and the note.
 - Learners only ever see Approved videos.
+- **Thumbnails**: every video always shows one picture, never an empty box. The order is: the creator's image, else the owner's image, else an automatic frame from the video (Mux still frame) at a moment the owner can pick, by default about a quarter of the way in. Uploaded images are 16:9 (1% tolerance), at least 1280×720, JPEG, PNG or WebP, up to 2 MB, checked on their real content, with a preview before saving, and can be replaced or removed (removing falls back to the next choice). The files are stored in Vercel Blob, never in the database; the database stores which image, who added it, when, and the owner's chosen moment. On a live video a creator's new or replaced image waits for an owner to approve it on the owner Thumbnails page (learners keep the current thumbnail; a decline carries a note); removing it applies at once. Locked videos still show their thumbnail (a single still frame only). If an image fails to load, the calm placeholder card shows at the same size. Thumbnail changes are recorded in the video history. Animated previews are not part of the MVP.
 - Full-access videos use Mux signed playback; free videos may be public.
 - Transcripts are written by Instik in the review screen: time-coded segments with Arabic (with tashkeel), transliteration and English, plus word links to a per-language glossary.
 - A creator's profile is their public host page.

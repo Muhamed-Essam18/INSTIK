@@ -1,4 +1,5 @@
 import { normalizeForSearch } from "../text/normalize";
+import type { ResolvedThumbnail } from "../thumbnails/rules";
 import type { StageSlug, TopicSlug } from "./taxonomy";
 
 /** What the Library needs about a video; plain data so it can cross to the client component. */
@@ -16,6 +17,8 @@ export type LibraryVideo = {
   watched: boolean;
   /** From the video's content file: free, or full access. */
   access: "free" | "full";
+  /** The one picture this video shows, worked out on the server (spec 013); absent in the static list, which shows the placeholder. */
+  thumbnail?: ResolvedThumbnail;
   /** Set on the server for a learner without access to this video; absent in the static list. */
   locked?: boolean;
 };

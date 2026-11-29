@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { signOutAction } from "@/lib/auth/actions";
@@ -12,8 +13,25 @@ const itemClass =
   "flex min-h-11 w-full items-center rounded-sm px-space-3 text-left text-body text-ink no-underline hover:bg-coral-tint hover:text-ink focus-visible:bg-coral-tint";
 
 /** The account button and its small menu: the panels for the person's role, Settings and Sign out. */
-export function AccountButton({ initial, panels = [] }: { initial: string; panels?: PanelLink[] }) {
+export function AccountButton({
+  initial,
+  image = null,
+  panels = [],
+  name,
+  menuPlacement = "below",
+}: {
+  initial: string;
+  image?: string | null;
+  panels?: PanelLink[];
+  /** The sidebar shows the name beside the photo; the phone top bar shows the photo only. */
+  name?: string;
+  /** The sidebar sits at the bottom of the screen, so its menu opens upward. */
+  menuPlacement?: "below" | "above";
+}) {
   const [open, setOpen] = useState(false);
+  // The photo is shown until it fails to load (then the initial); a different photo gets a fresh try.
+  const [failedImage, setFailedImage] = useState<string | null>(null);
+  const showImage = image !== null && image !== "" && image !== failedImage;
   const menuId = useId();
   const wrapperRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -76,14 +94,36 @@ export function AccountButton({ initial, panels = [] }: { initial: string; panel
       <button
         ref={buttonRef}
         type="button"
-        aria-label="Your account"
+        aria-label={name ? `Your account, ${name}` : "Your account"}
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
         onClick={() => setOpen((o) => !o)}
-        className="flex size-11 items-center justify-center rounded-pill bg-ink text-body font-semibold text-cream"
+        className={
+          name
+            ? "flex min-h-11 w-full min-w-0 items-center gap-3 rounded-md p-1 text-left text-label text-ink hover:bg-coral-tint"
+            : "flex size-11 items-center justify-center rounded-pill"
+        }
       >
-        <span aria-hidden="true">{initial}</span>
+        <span
+          className={`flex shrink-0 items-center justify-center overflow-hidden rounded-pill bg-ink text-body font-semibold text-cream ${
+            name ? "size-9" : "size-11"
+          }`}
+        >
+          {showImage ? (
+            <Image
+              src={image}
+              alt="Your profile photo"
+              width={44}
+              height={44}
+              className="size-full object-cover"
+              onError={() => setFailedImage(image)}
+            />
+          ) : (
+            <span aria-hidden="true">{initial}</span>
+          )}
+        </span>
+        {name ? <span className="min-w-0 truncate">{name}</span> : null}
       </button>
       {open && (
         <div
@@ -92,7 +132,9 @@ export function AccountButton({ initial, panels = [] }: { initial: string; panel
           role="menu"
           aria-label="Your account"
           onKeyDown={onMenuKeyDown}
-          className="absolute top-full right-0 z-50 mt-space-2 flex w-56 max-w-[calc(100vw-32px)] flex-col gap-1 rounded-md bg-paper p-space-2 shadow-md"
+          className={`absolute z-50 flex w-56 max-w-[calc(100vw-32px)] flex-col gap-1 rounded-md bg-paper p-space-2 shadow-md ${
+            menuPlacement === "above" ? "bottom-full left-0 mb-space-2" : "top-full right-0 mt-space-2"
+          }`}
         >
           {panels.map((panel) => (
             <Link key={panel.href} href={panel.href} role="menuitem" onClick={() => setOpen(false)} className={itemClass}>

@@ -39,6 +39,13 @@ export const muxWebhookPath = () => "/api/mux/webhook";
 export const ownerCreatorsPath = () => "/owner/creators";
 export const ownerReviewVideoPath = (id: string) => `/owner/review/${id}`;
 export const ownerWaitingPath = () => "/owner/waiting";
+export const ownerThumbnailsPath = () => "/owner/thumbnails";
+/** The learner-facing frame address (spec 013): a stable path on our site that signs and redirects, so lists never hold an expiring URL. */
+/** The same for a creator or owner looking at a video that may not be Approved yet: the server checks who is asking, then signs and redirects. */
+export const thumbnailPreviewPath = (videoId: string, moment: number, version: number) =>
+  `/api/thumbnails/${videoId}/preview?t=${moment}&v=${version}`;
+export const thumbnailFramePath = (videoId: string, moment: number, version: number) =>
+  `/api/thumbnails/${videoId}/frame?t=${moment}&v=${version}`;
 export const ownerCreatorPath = (id: string) => `/owner/creators/${id}`;
 export const ownerEarningsPath = (month?: string) => (month ? `/owner/earnings?month=${month}` : "/owner/earnings");
 export const ownerAccessPath = () => "/owner/access";

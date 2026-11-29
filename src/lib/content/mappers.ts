@@ -1,5 +1,7 @@
 // Turns database rows into the shapes the learner site already uses. Pure: no database access here.
 
+import { resolveForVideo, type ThumbnailRow } from "@/lib/thumbnails/resolve";
+import type { ResolvedThumbnail } from "@/lib/thumbnails/rules";
 import type { GlossaryEntry, Video } from "./schema";
 import type { StageSlug, TopicSlug } from "./taxonomy";
 import type { TranscriptLine } from "./transcript";
@@ -18,7 +20,15 @@ export type PublicHost = {
   order: number;
 };
 
+/** A video as learners see it: the file-shaped video plus the one thumbnail it shows (absent for file-only content). */
+export type LearnerVideo = Video & { thumbnail?: ResolvedThumbnail };
+
 type VideoRow = {
+  /** With the thumbnail fields, lets the row carry its resolved thumbnail. */
+  id?: string;
+  thumbnails?: readonly ThumbnailRow[];
+  thumbnailMoment?: number | null;
+  thumbnailVersion?: number;
   slug: string;
   title: string;
   titleArabic: string | null;
@@ -43,7 +53,7 @@ type MaybeVideoRow = Omit<VideoRow, "stage" | "topic" | "durationSeconds"> & {
  * owner sets those before approving, so a null here is a data problem: the row is skipped and logged (its slug only)
  * rather than crash a page.
  */
-export function toVideoOrNull(row: MaybeVideoRow): Video | null {
+export function toVideoOrNull(row: MaybeVideoRow): LearnerVideo | null {
   const { stage, topic, durationSeconds } = row;
   if (stage === null || topic === null || durationSeconds === null) {
     console.error("[content] an approved video is missing its stage, topic or length and is hidden", { slug: row.slug });
@@ -65,6 +75,7 @@ export function toVideo(row: VideoRow): Video {
     durationSeconds: row.durationSeconds,
     access: row.access === "FREE" ? "free" : "full",
     ...(row.playbackId ? { playbackId: row.playbackId } : {}),
+    ...(row.id ? { thumbnail: resolveForVideo({ ...row, id: row.id }) } : {}),
   };
 }
 

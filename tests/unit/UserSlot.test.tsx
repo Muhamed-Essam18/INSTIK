@@ -75,6 +75,31 @@ describe("UserSlot", () => {
     expect(await menuLabels()).toEqual(["Settings", "Sign out"]);
   });
 
+  it("shows the name for the sidebar variant and the photo alone for the top bar", async () => {
+    mocks.getLearner.mockResolvedValue(learner);
+    mocks.getActor.mockResolvedValue(actor("learner"));
+    render(await UserSlot({ variant: "sidebar" }));
+    expect(screen.getByRole("button", { name: "Your account, Amal" }).textContent).toContain("Amal");
+    cleanup();
+    render(await UserSlot({ variant: "bar" }));
+    expect(screen.getByRole("button", { name: "Your account" }).textContent).toBe("A");
+  });
+
+  it("uses the email in the sidebar when there is no name", async () => {
+    mocks.getLearner.mockResolvedValue({ ...learner, name: null });
+    mocks.getActor.mockResolvedValue(actor("learner"));
+    render(await UserSlot({ variant: "sidebar" }));
+    expect(screen.getByRole("button", { name: "Your account, amal@example.com" })).toBeTruthy();
+  });
+
+  it("shows a full-width 44px Sign in link in the sidebar when signed out", async () => {
+    mocks.getLearner.mockResolvedValue(null);
+    render(await UserSlot({ variant: "sidebar" }));
+    const link = screen.getByRole("link", { name: "Sign in" });
+    expect(link.className).toContain("min-h-11");
+    expect(link.className).toContain("w-full");
+  });
+
   it("shows a Sign in link and no account button when signed out", async () => {
     mocks.getLearner.mockResolvedValue(null);
     render(await UserSlot());

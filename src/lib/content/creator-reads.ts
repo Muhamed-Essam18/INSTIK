@@ -3,6 +3,11 @@ import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/roles/actor";
 import { ForbiddenError } from "@/lib/roles/forbidden";
+import { frameUrl } from "@/lib/thumbnails/frame-url";
+import { hasFrame, resolveForVideo } from "@/lib/thumbnails/resolve";
+import { effectiveMoment, type ResolvedThumbnail } from "@/lib/thumbnails/rules";
+import type { ThumbnailImage } from "@/lib/thumbnails/types";
+import { thumbnailPreviewPath } from "@/lib/routes";
 import type { VideoStatusName } from "./status";
 
 // What creators and owners may read about videos, whatever their status. Every function takes the acting user and builds
@@ -16,6 +21,8 @@ function visibleVideos(actor: Actor): Prisma.VideoWhereInput {
   if (actor.role === "creator") return { host: { userId: actor.id }, deletedAt: null };
   throw new ForbiddenError();
 }
+
+export type { ThumbnailImage };
 
 export type CreatorVideo = {
   id: string;
@@ -47,6 +54,14 @@ export type CreatorVideo = {
   pendingFailure: string | null;
   /** The note of the video's newest history entry, or null when that entry has none. */
   latestNote: string | null;
+  /** What learners see (or will see once it is live): the creator's image, else the owner's, else a frame, else the placeholder. */
+  thumbnail: ResolvedThumbnail;
+  /** The three stored pictures: the creator's, the owner's ("Instik's image"), and the creator's new one waiting on a live video. */
+  thumbnailImages: { creator: ThumbnailImage | null; owner: ThumbnailImage | null; waiting: ThumbnailImage | null };
+  /** The owner's pick for the automatic frame, or null for the default. */
+  thumbnailMoment: number | null;
+  /** The note of the owner's decline when it is the newest thumbnail change and nothing is waiting, otherwise null. */
+  thumbnailDeclineNote: string | null;
 };
 
 const videoSelect = {
@@ -74,6 +89,10 @@ const videoSelect = {
   pendingStartedAt: true,
   pendingFailure: true,
   host: { select: { slug: true } },
+  thumbnailMoment: true,
+  thumbnailVersion: true,
+  thumbnails: { select: { slot: true, url: true, width: true, height: true, bytes: true } },
+  thumbnailEvents: { orderBy: { createdAt: "desc" }, take: 1, select: { kind: true, note: true } },
   // One query for every row's latest note: the newest history entry only.
   events: { orderBy: { createdAt: "desc" }, take: 1, select: { note: true } },
 } satisfies Prisma.VideoSelect;
@@ -81,6 +100,11 @@ const videoSelect = {
 type VideoRow = Prisma.VideoGetPayload<{ select: typeof videoSelect }>;
 
 // Built field by field (not spread) so nothing else on a row, such as a Mux id, can ever slip into what the browser gets.
+const image = (rows: VideoRow["thumbnails"], slot: "CREATOR" | "OWNER" | "WAITING"): ThumbnailImage | null => {
+  const row = rows.find((r) => r.slot === slot);
+  return row ? { url: row.url, width: row.width, height: row.height, bytes: row.bytes } : null;
+};
+
 const toCreatorVideo = (row: VideoRow): CreatorVideo => ({
   id: row.id,
   languageCode: row.languageCode,
@@ -107,6 +131,11 @@ const toCreatorVideo = (row: VideoRow): CreatorVideo => ({
   pendingStartedAt: row.pendingStartedAt,
   pendingFailure: row.pendingFailure,
   latestNote: row.events[0]?.note?.trim() || null,
+  // Their videos are not all Approved, so a frame goes through the preview route (it checks who is asking), never a Mux address in the page.
+  thumbnail: resolveForVideo(row, hasFrame(row) ? thumbnailPreviewPath(row.id, effectiveMoment(row.thumbnailMoment, row.durationSeconds ?? 0), row.thumbnailVersion) : null),
+  thumbnailImages: { creator: image(row.thumbnails, "CREATOR"), owner: image(row.thumbnails, "OWNER"), waiting: image(row.thumbnails, "WAITING") },
+  thumbnailMoment: row.thumbnailMoment,
+  thumbnailDeclineNote: row.thumbnails.some((t) => t.slot === "WAITING") || row.thumbnailEvents[0]?.kind !== "DECLINED" ? null : row.thumbnailEvents[0].note?.trim() || null,
 });
 
 /** A creator's own videos in any status (an owner sees all of them), most recently updated first. */
@@ -156,6 +185,24 @@ export async function getOwnPlayback(
     select: { playbackId: true, access: true, durationSeconds: true },
   });
   return row?.playbackId ? { playbackId: row.playbackId, access: row.access, durationSeconds: row.durationSeconds } : null;
+}
+
+/**
+ * The Mux frame address of a video this actor may see, at a given second or the video's own moment, or null. Server-only: the address holds the
+ * playback id (and a token for a signed video), so it is only ever used as a redirect, never put in a page or a list.
+ */
+export async function getOwnFrameUrl(actor: Actor, videoId: string, seconds?: number): Promise<string | null> {
+  const row = await db().video.findFirst({
+    where: { id: videoId, ...visibleVideos(actor) },
+    select: { playbackId: true, access: true, durationSeconds: true, thumbnailMoment: true },
+  });
+  if (!row) return null;
+  return frameUrl({
+    playbackId: row.playbackId,
+    access: row.access === "FREE" ? "free" : "full",
+    durationSeconds: row.durationSeconds,
+    thumbnailMoment: seconds ?? row.thumbnailMoment,
+  });
 }
 
 /** Every video, whatever its creator or status. Owners only. */

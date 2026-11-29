@@ -11,7 +11,7 @@ vi.mock("@/components/marketing/StartLink", () => ({
   ),
 }));
 
-import Landing from "@/app/(marketing)/page";
+import Landing from "@/app/(app)/(marketing)/page";
 
 afterEach(cleanup);
 
@@ -27,7 +27,7 @@ describe("landing page waitlist anchor", () => {
   });
 
   it("does not read the session, so it stays static", () => {
-    const source = readFileSync("src/app/(marketing)/page.tsx", "utf8");
+    const source = readFileSync("src/app/(app)/(marketing)/page.tsx", "utf8");
     expect(source).not.toMatch(/@\/lib\/session|@\/auth|@\/lib\/db/);
   });
 });

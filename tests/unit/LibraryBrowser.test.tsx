@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LibraryBrowser } from "@/components/library/LibraryBrowser";
 import type { LibraryVideo } from "@/lib/content/search";
@@ -35,8 +35,9 @@ const videos = [
 const setup = () => render(<LibraryBrowser languageSlug="arabic-egyptian" videos={videos} />);
 const cards = () => screen.queryAllByRole("listitem");
 const status = () => screen.getByRole("status").textContent;
-const press = (group: string, name: string) =>
-  fireEvent.click(within(screen.getByRole("group", { name: group })).getByRole("button", { name }));
+const choose = (label: string, option: string) =>
+  fireEvent.change(screen.getByLabelText(label), { target: { value: option } });
+const select = (label: string) => screen.getByLabelText(label) as HTMLSelectElement;
 const search = (value: string) => fireEvent.change(screen.getByLabelText("Search videos"), { target: { value } });
 
 describe("LibraryBrowser filters", () => {
@@ -44,30 +45,39 @@ describe("LibraryBrowser filters", () => {
     setup();
     expect(cards()).toHaveLength(4);
     expect(status()).toBe("4 videos at Follow it. Your stage is Follow it.");
-    expect(screen.getByRole("button", { name: "Follow it" }).getAttribute("aria-pressed")).toBe("true");
+    expect(select("Stage").value).toBe("follow-it");
+    expect(select("Topic").value).toBe("");
     expect(screen.getByText("That's everything for this stage. New videos arrive every week.")).toBeTruthy();
   });
 
-  it("switches stage and sets aria-pressed", () => {
+  it("uses two labelled select menus and marks the learner's stage", () => {
     setup();
-    press("Stage", "Hear it");
+    expect(select("Stage").tagName).toBe("SELECT");
+    expect(select("Topic").tagName).toBe("SELECT");
+    expect(screen.getByRole("option", { name: "Follow it (my stage)" })).toBeTruthy();
+    expect(screen.getByRole("option", { name: "All topics" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Follow it" })).toBeNull();
+  });
+
+  it("switches stage", () => {
+    setup();
+    choose("Stage", "hear-it");
     expect(cards()).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Hear it" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("button", { name: "Follow it" }).getAttribute("aria-pressed")).toBe("false");
+    expect(select("Stage").value).toBe("hear-it");
   });
 
   it("shows the empty message for a stage with no videos", () => {
     setup();
-    press("Stage", "Join in");
+    choose("Stage", "join-in");
     expect(cards()).toHaveLength(0);
     expect(status()).toBe("No videos at Join in yet. They are on the way.");
   });
 
-  it("narrows by topic and clears it when pressed again", () => {
+  it("narrows by topic and clears it with All topics", () => {
     setup();
-    press("Topic", "Food");
+    choose("Topic", "food");
     expect(cards()).toHaveLength(2);
-    press("Topic", "Food");
+    choose("Topic", "");
     expect(cards()).toHaveLength(4);
   });
 
@@ -81,7 +91,7 @@ describe("LibraryBrowser filters", () => {
 describe("LibraryBrowser search", () => {
   it("searches all stages and shows each card's stage", () => {
     setup();
-    press("Topic", "Food");
+    choose("Topic", "food");
     search("family");
     expect(cards()).toHaveLength(1);
     expect(cards()[0].textContent).toContain("Hear it");
@@ -101,7 +111,7 @@ describe("LibraryBrowser search", () => {
 
   it("returns to the stage and topic view when cleared", () => {
     setup();
-    press("Stage", "Understand it");
+    choose("Stage", "understand-it");
     search("cafe");
     expect(cards()).toHaveLength(1);
     search("");

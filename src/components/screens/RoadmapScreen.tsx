@@ -58,7 +58,7 @@ export async function RoadmapScreen({ params }: { params: Promise<{ language: st
       />
 
       <div className="flex flex-wrap gap-space-6">
-        <RhythmGrid rhythm={view.rhythm} />
+        <RhythmGrid rhythm={view.rhythm} range={view.rhythmRange} />
         <SessionSettings
           languageCode={language.code}
           minutesPerDay={view.minutesPerDay}

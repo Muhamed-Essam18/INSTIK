@@ -130,3 +130,5 @@ src/
 ## Complexity Tracking
 
 No constitution violations to justify. One deliberate reuse worth noting: the waitlist limit writes to the existing `SignInAttempt` table (a generic key and timestamp) instead of adding a table; its comment is updated to say so.
+
+> Note (spec 12): the marketing header described here was replaced by the shared navigation in specs/012-navigation-redesign.

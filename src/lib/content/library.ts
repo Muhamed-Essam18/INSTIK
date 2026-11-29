@@ -2,7 +2,7 @@ import { normalizeForSearch } from "../text/normalize";
 import { getHosts, getVideos } from "./index";
 import type { PublicHost } from "./mappers";
 import type { LibraryVideo } from "./search";
-import type { Video } from "./schema";
+import type { LearnerVideo } from "./mappers";
 import { getUpNext } from "./upnext";
 import { stageLabel } from "./taxonomy";
 
@@ -10,7 +10,7 @@ import { stageLabel } from "./taxonomy";
 export const minutesOf = (durationSeconds: number): number => Math.max(1, Math.floor(durationSeconds / 60));
 
 /** One Approved video as a library card. A video whose host is missing is left out rather than shown without its host. */
-export function toLibraryVideos(videos: readonly Video[], hosts: readonly PublicHost[]): LibraryVideo[] {
+export function toLibraryVideos(videos: readonly LearnerVideo[], hosts: readonly PublicHost[]): LibraryVideo[] {
   const byHost = new Map(hosts.map((h) => [h.slug, h]));
   return videos.flatMap((video) => {
     const host = byHost.get(video.host);
@@ -28,6 +28,7 @@ export function toLibraryVideos(videos: readonly Video[], hosts: readonly Public
         searchKey: normalizeForSearch([video.title, video.titleArabic, host.name, host.nameArabic].join(" ")),
         watched: false,
         access: video.access,
+        ...(video.thumbnail ? { thumbnail: video.thumbnail } : {}),
       },
     ];
   });

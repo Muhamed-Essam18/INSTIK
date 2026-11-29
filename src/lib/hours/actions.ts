@@ -26,7 +26,7 @@ const heartbeatInput = z.object({
 });
 
 export type HeartbeatActionResult =
-  | { ok: true; accepted: number; totalSeconds: number; todaySeconds: number; stage: string; chime: boolean }
+  | { ok: true; accepted: number; totalSeconds: number; todaySeconds: number; today: string; stage: string; chime: boolean }
   | { ok: false; code: "no-profile" | "unknown-video" | "invalid" | "rejected" };
 
 /** Records one counted interval of watching. The server decides how much of it to accept. */

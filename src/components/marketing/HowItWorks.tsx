@@ -4,7 +4,7 @@ import { Wrap } from "./Wrap";
 export function HowItWorks() {
   const { how } = landing;
   return (
-    <section id="how-it-works" className="scroll-mt-4">
+    <section id="how-it-works" className="scroll-mt-20 lg:scroll-mt-4">
       <Wrap className="flex flex-col gap-12 py-16 md:py-24">
         <div className="flex max-w-[640px] flex-col gap-3">
           <h2 className="font-display text-[32px] leading-10 font-extrabold md:text-[40px] md:leading-[46px]">

@@ -2,6 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CreatorPreview } from "@/components/creator/CreatorPreview";
 import { ReviewHistory } from "@/components/owner/ReviewHistory";
+import { OwnerThumbnailControls } from "@/components/thumbnails/OwnerThumbnailControls";
+import { thumbnailFilesEnabled } from "@/lib/thumbnails/file-store";
+import { thumbnailService } from "@/lib/thumbnails/instance";
 import { ReviewWorkspace } from "@/components/owner/ReviewWorkspace";
 import { signPreviewTokens } from "@/lib/billing/playback";
 import { defaultLanguage, getLanguageByCode } from "@/lib/languages";
@@ -22,6 +25,7 @@ export async function OwnerReviewScreen({ id }: { id: string }) {
   if (!view) notFound();
   const { video } = view;
   const language = getLanguageByCode(video.languageCode) ?? defaultLanguage;
+  const thumbnailEvents = await thumbnailService().history(actor, id);
   // Videos in review are always signed: review playback needs a token whatever access the owner is about to choose.
   const tokens = signPreviewTokens(video);
   const stage = video.stage ?? video.proposedStage;
@@ -66,11 +70,21 @@ export async function OwnerReviewScreen({ id }: { id: string }) {
           </div>
         }
       />
+      <OwnerThumbnailControls
+        videoId={video.id}
+        title={video.title.trim() || "Untitled video"}
+        current={video.thumbnail ?? { kind: "none" }}
+        creatorImage={video.thumbnailImages?.creator ?? null}
+        ownerImage={video.thumbnailImages?.owner ?? null}
+        durationSeconds={video.durationSeconds}
+        moment={video.thumbnailMoment ?? null}
+        enabled={thumbnailFilesEnabled()}
+      />
       <section aria-labelledby="history" className="flex flex-col gap-space-4">
         <h2 id="history" className="m-0 font-display text-heading text-ink">
           History
         </h2>
-        <ReviewHistory items={view.history} />
+        <ReviewHistory items={view.history} thumbnailEvents={thumbnailEvents ?? []} />
       </section>
     </div>
   );

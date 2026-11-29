@@ -4,6 +4,8 @@ import { parseVtt } from "@/lib/content/vtt";
 import { stageSlugs } from "@/lib/content/taxonomy";
 import { creatorVideoPath, creatorVideosPath } from "@/lib/routes";
 import { ForbiddenError } from "@/lib/roles/forbidden";
+import type { ResolvedThumbnail } from "@/lib/thumbnails/rules";
+import type { ThumbnailImage } from "@/lib/thumbnails/types";
 import type { Actor } from "@/lib/roles/actor";
 import type { Segment } from "@/lib/content/transcript";
 import { outcomeOf, shortFailure, type DecisionMessage } from "./email";
@@ -52,6 +54,11 @@ export type ReviewVideo = {
   checks: Checks;
   creatorName: string;
   creatorEmail: string | null;
+  /** What learners see (or will see) for this video; absent counts as the placeholder. */
+  thumbnail?: ResolvedThumbnail;
+  /** The creator's and the owner's stored pictures, and the owner's frame pick (null for the default). */
+  thumbnailImages?: { creator: ThumbnailImage | null; owner: ThumbnailImage | null };
+  thumbnailMoment?: number | null;
 };
 
 export type HistoryEntry = {
@@ -72,6 +79,7 @@ export type QueueRowData = {
   proposedStage: string | null;
   durationSeconds: number | null;
   segmentCount: number;
+  thumbnail?: ResolvedThumbnail;
   /** The newest IN_REVIEW history entry for a video in review, or the newest CHANGES_REQUESTED entry for one waiting on the creator. */
   since: Date;
 };
@@ -100,7 +108,7 @@ export interface ReviewTx {
 export interface ReviewStore {
   transaction<T>(work: (tx: ReviewTx) => Promise<T>): Promise<T>;
   /** Videos in review and videos in Changes requested (not deleted), and the approvals since `since`. Unsorted. */
-  queue(input: { since: Date }): Promise<{ inReview: QueueRowData[]; waiting: QueueRowData[]; approvedSince: number }>;
+  queue(input: { since: Date }): Promise<{ inReview: QueueRowData[]; waiting: QueueRowData[]; approvedSince: number; thumbnailsWaiting?: number }>;
   /** A video in review or in Changes requested (not deleted), with its segments and history; null for any other. */
   detail(videoId: string): Promise<{ video: ReviewVideo; segments: SegmentRecord[]; history: HistoryEntry[]; submittedAt: Date | null } | null>;
   glossary(languageCode: string): Promise<GlossaryRow[]>;
@@ -126,10 +134,11 @@ export type QueueRow = {
   waiting: string;
   badge: string;
   hasTranscript: boolean;
+  thumbnail: ResolvedThumbnail;
 };
 
 export type Queue = {
-  counts: { needsReview: number; transcriptInProgress: number; waitingOnCreator: number; approvedThisMonth: number };
+  counts: { needsReview: number; transcriptInProgress: number; waitingOnCreator: number; approvedThisMonth: number; thumbnailsWaiting?: number };
   rows: QueueRow[];
 };
 
@@ -202,6 +211,7 @@ export function createReviewService(deps: Deps) {
         waiting: daysWaiting(r.since, at),
         badge: input.list === "waiting" ? "Changes requested" : queueBadge(r.segmentCount),
         hasTranscript: r.segmentCount > 0,
+        thumbnail: r.thumbnail ?? { kind: "none" },
       }));
     return {
       counts: {
@@ -209,6 +219,8 @@ export function createReviewService(deps: Deps) {
         transcriptInProgress: data.inReview.filter((r) => r.segmentCount > 0).length,
         waitingOnCreator: data.waiting.length,
         approvedThisMonth: data.approvedSince,
+        // Live videos with a new thumbnail waiting for an owner (spec 013).
+        thumbnailsWaiting: data.thumbnailsWaiting,
       },
       rows,
     };

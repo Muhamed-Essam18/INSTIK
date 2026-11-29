@@ -84,7 +84,7 @@ export type HeartbeatInput = {
 };
 
 export type HeartbeatResult =
-  | { ok: true; accepted: number; totalSeconds: number; todaySeconds: number; stage: Stage; chime: boolean }
+  | { ok: true; accepted: number; totalSeconds: number; todaySeconds: number; today: string; stage: Stage; chime: boolean }
   | { ok: false; code: "no-profile" | "unknown-video" | "rejected" };
 
 export async function recordHeartbeat(input: HeartbeatInput): Promise<HeartbeatResult> {
@@ -175,6 +175,8 @@ export async function recordHeartbeat(input: HeartbeatInput): Promise<HeartbeatR
       accepted,
       totalSeconds: totals.totalSeconds,
       todaySeconds: await todaySecondsIn(tx, input.userId, input.languageCode, today),
+      // The local day these seconds belong to, so the daily goal bar can tell a value from yesterday (spec 014).
+      today,
       stage,
       chime: crossed && (user?.hourSound ?? false),
     };
@@ -278,6 +280,11 @@ export async function syncTimeZone(userId: string, timeZone: string): Promise<{ 
   if (!user || user.timeZone === timeZone) return { changed: false };
   await db().user.update({ where: { id: userId }, data: { timeZone } });
   return { changed: true };
+}
+
+/** Saves the learner's chosen range for the rhythm calendar ("1w", "1m", "3m" or "6m"; the caller has checked it). */
+export async function saveRhythmRange(userId: string, range: string): Promise<void> {
+  await db().user.update({ where: { id: userId }, data: { rhythmRange: range } });
 }
 
 export async function saveSessionSettings(userId: string, settings: { remindersOn?: boolean; hourSound?: boolean }): Promise<void> {

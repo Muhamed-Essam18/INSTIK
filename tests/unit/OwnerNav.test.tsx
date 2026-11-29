@@ -46,6 +46,19 @@ describe("OwnerNav", () => {
     expect(current("/owner/creators/u1")).toEqual(["Creators"]);
   });
 
+  it("has a Thumbnails link after Review queue that is its own current page, with a count when something waits (spec 13)", () => {
+    pathname.value = "/owner/thumbnails";
+    render(<OwnerNav />);
+    const links = screen.getAllByRole("link").map((a) => a.textContent);
+    expect(links.indexOf("Thumbnails")).toBe(links.indexOf("Review queue") + 1);
+    cleanup();
+    expect(current("/owner/thumbnails")).toEqual(["Thumbnails"]);
+    cleanup();
+    pathname.value = "/owner";
+    render(<OwnerNav thumbnailsWaiting={3} />);
+    expect(screen.getByRole("link", { name: "Thumbnails 3" }).getAttribute("href")).toBe("/owner/thumbnails");
+  });
+
   it("marks nothing in the fallback", () => {
     render(<OwnerNavFallback />);
     expect(screen.getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page")).toEqual([]);

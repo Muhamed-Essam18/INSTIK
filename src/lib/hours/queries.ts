@@ -4,7 +4,7 @@ import { getVideos } from "@/lib/content";
 import { getLanguageByCode } from "@/lib/languages";
 import type { Stage } from "@/lib/learner/profile-rules";
 import { isValidTimeZone, mondayOf, todayIn } from "./days";
-import { buildRhythm, weekStrip, type Rhythm, type StripDay } from "./rhythm";
+import { buildRhythm, parseRange, weekStrip, type RangeId, type Rhythm, type StripDay } from "./rhythm";
 import { moreHours, nextStage, stageProgress, stageStates } from "./stages";
 import { hoursOf, todaySeconds, totalSeconds, videosToday } from "./totals";
 
@@ -31,6 +31,30 @@ export async function getHoursByLanguage(userId: string): Promise<Record<string,
   for (const row of watched) out[row.languageCode] = row._sum.seconds ?? 0;
   for (const row of added) out[row.languageCode] = (out[row.languageCode] ?? 0) + (row._sum.minutes ?? 0) * 60;
   return out;
+}
+
+export type DailyGoals = {
+  timeZone: string;
+  /** The learner's local day, "YYYY-MM-DD". */
+  today: string;
+  goals: Record<string, { minutesPerDay: number; todaySeconds: number }>;
+};
+
+/**
+ * The daily goal bar's numbers for every language the learner has a profile in: the goal from the profile and today's counted watching,
+ * with "today" decided in the learner's time zone like everywhere else. Added time is never read, so it cannot move the bar.
+ */
+export async function getDailyGoals(userId: string, nowMs = Date.now()): Promise<DailyGoals> {
+  const timeZone = await getTimeZone(userId);
+  const today = todayIn(timeZone, nowMs);
+  const [profiles, rows] = await Promise.all([
+    db().learnerLanguage.findMany({ where: { userId }, select: { languageCode: true, minutesPerDay: true } }),
+    db().watchSession.groupBy({ by: ["languageCode"], where: { userId, day: dayToDate(today) }, _sum: { seconds: true } }),
+  ]);
+  const seconds = new Map(rows.map((r) => [r.languageCode, r._sum.seconds ?? 0]));
+  const goals: DailyGoals["goals"] = {};
+  for (const p of profiles) goals[p.languageCode] = { minutesPerDay: p.minutesPerDay, todaySeconds: Math.round(seconds.get(p.languageCode) ?? 0) };
+  return { timeZone, today, goals };
 }
 
 export type LanguageHours = {
@@ -69,7 +93,10 @@ export async function getLanguageHours(userId: string, languageCode: string, now
   };
 }
 
-/** Counted seconds per local day since `fromDay`, and the days with added time, for the rhythm and the week strip. */
+/**
+ * Counted seconds and added minutes per local day since `fromDay`, for the rhythm and the week strip: two grouped reads, run together, each on
+ * the [userId, languageCode, day] index. `watchedByDay` is the same as `secondsByDay`; `addedDays` are the days that have added time.
+ */
 export async function getRhythmSource(userId: string, languageCode: string, fromDay: string) {
   const [watched, added] = await Promise.all([
     db().watchSession.groupBy({
@@ -77,15 +104,17 @@ export async function getRhythmSource(userId: string, languageCode: string, from
       where: { userId, languageCode, day: { gte: dayToDate(fromDay) } },
       _sum: { seconds: true },
     }),
-    db().manualTime.findMany({
+    db().manualTime.groupBy({
+      by: ["day"],
       where: { userId, languageCode, day: { gte: dayToDate(fromDay) } },
-      select: { day: true },
-      distinct: ["day"],
+      _sum: { minutes: true },
     }),
   ]);
-  const watchedByDay: Record<string, number> = {};
-  for (const row of watched) watchedByDay[dateToDay(row.day)] = row._sum.seconds ?? 0;
-  return { watchedByDay, addedDays: added.map((m) => dateToDay(m.day)) };
+  const secondsByDay: Record<string, number> = {};
+  for (const row of watched) secondsByDay[dateToDay(row.day)] = row._sum.seconds ?? 0;
+  const addedMinutesByDay: Record<string, number> = {};
+  for (const row of added) addedMinutesByDay[dateToDay(row.day)] = row._sum.minutes ?? 0;
+  return { watchedByDay: secondsByDay, secondsByDay, addedMinutesByDay, addedDays: Object.keys(addedMinutesByDay) };
 }
 
 export type RoadmapView = LanguageHours & {
@@ -97,6 +126,8 @@ export type RoadmapView = LanguageHours & {
   nextStage: Stage | undefined;
   hasEstimates: boolean;
   rhythm: Rhythm;
+  /** The learner's saved range for the rhythm calendar (3 months until they choose). */
+  rhythmRange: RangeId;
   entries: Array<{ id: string; day: string; minutes: number }>;
   minutesPerDay: number;
   remindersOn: boolean;
@@ -112,7 +143,7 @@ export async function getRoadmapView(userId: string, languageCode: string, nowMs
   const language = getLanguageByCode(languageCode);
   if (!language) return null;
   const [user, profile, watchedRows, manualRows] = await Promise.all([
-    db().user.findUnique({ where: { id: userId }, select: { timeZone: true, remindersOn: true, hourSound: true } }),
+    db().user.findUnique({ where: { id: userId }, select: { timeZone: true, remindersOn: true, hourSound: true, rhythmRange: true } }),
     db().learnerLanguage.findUnique({ where: { userId_languageCode: { userId, languageCode } }, select: { stage: true, minutesPerDay: true } }),
     db().watchSession.groupBy({ by: ["day", "videoSlug"], where: { userId, languageCode }, _sum: { seconds: true } }),
     db().manualTime.findMany({
@@ -134,6 +165,8 @@ export async function getRoadmapView(userId: string, languageCode: string, nowMs
 
   const watchedByDay: Record<string, number> = {};
   for (const r of rows) watchedByDay[r.day] = (watchedByDay[r.day] ?? 0) + r.seconds;
+  const addedMinutesByDay: Record<string, number> = {};
+  for (const m of manualRows) addedMinutesByDay[dateToDay(m.day)] = (addedMinutesByDay[dateToDay(m.day)] ?? 0) + m.minutes;
 
   return {
     today,
@@ -150,7 +183,8 @@ export async function getRoadmapView(userId: string, languageCode: string, nowMs
     moreHours: moreHours(profile.stage, totalHours, estimates),
     nextStage: nextStage(profile.stage),
     hasEstimates: estimates !== undefined,
-    rhythm: buildRhythm({ today, watchedByDay, addedDays: manualRows.map((m) => dateToDay(m.day)) }),
+    rhythm: buildRhythm({ today, secondsByDay: watchedByDay, addedMinutesByDay }),
+    rhythmRange: parseRange(user?.rhythmRange),
     entries: manualRows.slice(0, 50).map((e) => ({ id: e.id, day: dateToDay(e.day), minutes: e.minutes })),
     minutesPerDay: profile.minutesPerDay,
     remindersOn: user?.remindersOn ?? false,

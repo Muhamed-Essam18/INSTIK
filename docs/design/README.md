@@ -12,6 +12,8 @@ These files are the approved designs from the Instik — MVP screens canvas, one
 | Progress.dc.html | Hours, roadmap and rhythm |
 | Host.dc.html | Host page |
 | Pricing.dc.html | Pricing |
+| NavDesktop.dc.html | Sidebar navigation (wide screens), with the Hours card and account; replaces the per-page headers |
+| NavPhone.dc.html | Phone navigation: slim top bar and bottom tab bar |
 
 Sample content (host names, video titles, Arabic lines) and bracketed placeholders ([PRICE], [~X hours]) are not final.
 
@@ -41,5 +43,11 @@ Learner and creator screens always need an approved design first.
 | Earnings additions: revenue form, adjustments, close month, mark as paid, payment history | `/owner/earnings` | 11 | Added to the approved `OwnerEarnings.dc.html` statement |
 | Full access: give or remove Full access by hand, active grants and history | `/owner/access` | 11 | No design yet |
 | Requests: write, edit and close the content requests creators see | `/owner/requests` | 11 | No design yet; the creator side follows `CreatorDashboard.dc.html` ("What learners need next") |
+| Thumbnails: live videos with a new creator image waiting, current picture beside the new one, Approve, Decline with a required note | `/owner/thumbnails` | 13 | No design yet; linked from the owner nav (with a count) and the queue counts |
+| Thumbnail section on the review page: the current thumbnail, an optional owner image (preview, replace, remove) and the moment for the automatic frame with a frame preview | `/owner/review/[id]` | 13 | Added to the approved `OwnerReview.dc.html` screen; no design yet for the section |
 
 These could be added to the design files when the canvas is next updated.
+
+## Design changes after approval
+
+- **Progress.dc.html, rhythm 1 week tiles (spec 15, November 2026)**: each tile shows its minutes under the weekday ("Fri", "14 min"; a rest day shows only the weekday). The rest of the rhythm section is unchanged.

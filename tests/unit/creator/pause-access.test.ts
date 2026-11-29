@@ -43,7 +43,7 @@ describe("a paused creator cannot write through the upload service", () => {
 
   it("submitVideo", async () => {
     const t = setupUpload([blank({ id: "d1", status: "PROCESSING", assetReadyAt: new Date() })]);
-    expect(await t.service.submitVideo(paused(), { videoId: "d1", details, checklist: [true, true, true, true, true] })).toEqual(refused);
+    expect(await t.service.submitVideo(paused(), { videoId: "d1", details, checklist: [true, true, true, true, true, true] })).toEqual(refused);
     expect(t.videos.get("d1")!.status).toBe("PROCESSING");
   });
 
