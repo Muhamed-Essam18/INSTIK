@@ -13,20 +13,20 @@ describe("PricingSwitch", () => {
     expect(screen.getByRole("button", { name: "Monthly" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("button", { name: "Yearly" }).getAttribute("aria-pressed")).toBe("false");
     expect(screen.getByText("per month")).toBeTruthy();
-    expect(screen.queryByText("[Save X%]")).toBeNull();
+    expect(screen.queryByText("Save 15%")).toBeNull();
   });
   it("switches to Yearly and back", () => {
     setup();
     fireEvent.click(screen.getByRole("button", { name: "Yearly" }));
     expect(screen.getByRole("button", { name: "Yearly" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByText("per year")).toBeTruthy();
-    expect(screen.getByText("[Save X%]")).toBeTruthy();
+    expect(screen.getByText("Save 15%")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Monthly" }));
     expect(screen.getByText("per month")).toBeTruthy();
   });
-  it("shows only placeholder prices and keeps both plans and the button", () => {
+  it("shows the monthly price and keeps both plans and the button", () => {
     setup();
-    expect(screen.getByText("[PRICE]")).toBeTruthy();
+    expect(screen.getByText("€4.00")).toBeTruthy();
     expect(screen.getByText("free plan")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Get full access" }).getAttribute("href")).toBe("/onboarding");
     expect(screen.getAllByRole("listitem")).toHaveLength(5);

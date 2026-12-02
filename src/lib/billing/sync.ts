@@ -1,6 +1,6 @@
 import type { SubscriptionStatus } from "./access";
-import { parseCheckoutSession, parseEventEnvelope, parseInvoice, parseSubscription } from "./schemas";
-import { mapSubscription, type MappedSubscription } from "./status";
+import { parseCheckoutSession, parseEventEnvelope, parseInvoice, parseSchedule, parseSubscription } from "./schemas";
+import { mapSubscription, scheduledPlanOf, type MappedSubscription } from "./status";
 
 // Keeps our Subscription row in step with Stripe. Every subscription event leads here, and this always re-reads the
 // subscription from Stripe, so a duplicate or out-of-order event cannot leave a stale status. Pure of Stripe and the
@@ -26,7 +26,11 @@ export type SyncStore = {
 };
 
 export type SyncDeps = {
-  stripe: { retrieveSubscription(id: string): Promise<unknown> };
+  stripe: {
+    retrieveSubscription(id: string): Promise<unknown>;
+    /** Reads a subscription schedule. Optional so a caller that never has schedules need not provide it. */
+    retrieveSchedule?(id: string): Promise<unknown>;
+  };
   store: SyncStore;
   now: () => Date;
 };
@@ -77,6 +81,12 @@ export async function syncSubscription(subscriptionId: string, deps: SyncDeps): 
   if (!mapped) {
     warn("subscription could not be read", { subscription: subscriptionId });
     return { outcome: "unmatched" };
+  }
+
+  // A schedule on the subscription may be moving it to the other period when this one ends.
+  if (mapped.scheduleId && deps.stripe.retrieveSchedule) {
+    const schedule = parseSchedule(await deps.stripe.retrieveSchedule(mapped.scheduleId));
+    mapped.scheduledPlan = schedule.ok ? scheduledPlanOf(schedule.data, mapped.plan, mapped.priceId) : null;
   }
 
   let userId = await deps.store.findUserIdByCustomer(mapped.customerId);
@@ -133,6 +143,17 @@ export async function applyEvent(event: unknown, deps: SyncDeps): Promise<EventO
         return { outcome: "UNMATCHED" };
       }
       subscriptionId = session.data.subscription; // a one-time payment has none, and is ignored
+      break;
+    }
+    case "subscription_schedule.created":
+    case "subscription_schedule.updated":
+    case "subscription_schedule.released":
+    case "subscription_schedule.completed":
+    case "subscription_schedule.canceled": {
+      // The schedule carries its subscription; a released one carries it as `released_subscription`.
+      const o = object as { subscription?: unknown; released_subscription?: unknown };
+      const id = typeof o.subscription === "string" ? o.subscription : o.released_subscription;
+      subscriptionId = typeof id === "string" ? id : null;
       break;
     }
     case "invoice.paid":

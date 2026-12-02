@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   billing,
   billingReady,
+  introCouponId,
   lookupKey,
   periodLabel,
   priceLabel,
@@ -17,17 +18,18 @@ const config = (monthly: number | null, yearly: number | null): BillingConfig =>
   amounts: { monthly, yearly },
 });
 const real = config(900, 8100);
+const none = config(null, null);
 
-describe("placeholder state (today's config)", () => {
+describe("placeholder state (both amounts null)", () => {
   it("ships as placeholders", () => {
-    expect(pricesAreSet()).toBe(false);
-    expect(() => validateBilling()).not.toThrow();
+    expect(pricesAreSet(none)).toBe(false);
+    expect(() => validateBilling(none)).not.toThrow();
   });
 
   it("shows the design's placeholder labels", () => {
-    expect(priceLabel("monthly")).toBe("[PRICE]");
-    expect(priceLabel("yearly")).toBe("[PRICE]");
-    expect(savingLabel()).toBe("[Save X%]");
+    expect(priceLabel("monthly", none)).toBe("[PRICE]");
+    expect(priceLabel("yearly", none)).toBe("[PRICE]");
+    expect(savingLabel(none)).toBe("[Save X%]");
   });
 });
 
@@ -54,6 +56,21 @@ describe("validateBilling", () => {
 
   it("accepts real amounts", () => {
     expect(() => validateBilling(real)).not.toThrow();
+  });
+});
+
+describe("the shipped config", () => {
+  it("is 4.00 a month and 40.80 a year (twelve months less 15%), with no intro discount", () => {
+    expect(billing.amounts).toEqual({ monthly: 400, yearly: 4080 });
+    expect(billing.introDiscount).toBeUndefined();
+    expect(() => validateBilling()).not.toThrow();
+    expect(yearlySavingPercent()).toBe(15);
+    expect(introCouponId()).toBeNull();
+    expect(introCouponId({ ...real, introDiscount: { percentOff: 50, months: 3 } })).toBe("instik_intro_monthly_50pct_3m");
+  });
+  it("rejects a bad intro discount", () => {
+    expect(() => validateBilling({ ...real, introDiscount: { percentOff: 100, months: 3 } })).toThrow(/introDiscount/);
+    expect(() => validateBilling({ ...real, introDiscount: { percentOff: 50, months: 0 } })).toThrow(/introDiscount/);
   });
 });
 
@@ -91,7 +108,7 @@ describe("billingReady", () => {
     expect(billingReady(keys, real)).toBe(true);
   });
   it("is false for placeholders, or a missing key or secret", () => {
-    expect(billingReady(keys)).toBe(false);
+    expect(billingReady(keys, none)).toBe(false);
     expect(billingReady({ STRIPE_WEBHOOK_SECRET: "whsec_x" }, real)).toBe(false);
     expect(billingReady({ STRIPE_SECRET_KEY: "sk_test_x" }, real)).toBe(false);
     expect(billingReady({}, real)).toBe(false);

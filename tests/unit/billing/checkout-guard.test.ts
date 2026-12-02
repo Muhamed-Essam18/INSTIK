@@ -62,7 +62,7 @@ describe("createCheckoutSession", () => {
   it("builds the session as the contract says, with Stripe Tax on", async () => {
     const url = await createCheckoutSession(learner, "yearly", "cus_1");
     expect(url).toBe("https://checkout.stripe.com/c/pay/cs_1");
-    expect(mocks.pricesList).toHaveBeenCalledWith(expect.objectContaining({ lookup_keys: ["instik_full_yearly_eur_placeholder"] }));
+    expect(mocks.pricesList).toHaveBeenCalledWith(expect.objectContaining({ lookup_keys: ["instik_full_yearly_eur_4080"] }));
     const [params] = mocks.sessionsCreate.mock.calls[0];
     expect(params).toMatchObject({
       mode: "subscription",
@@ -76,6 +76,13 @@ describe("createCheckoutSession", () => {
       success_url: "https://instik.example/billing/return?session_id={CHECKOUT_SESSION_ID}",
       cancel_url: "https://instik.example/pricing?checkout=cancelled",
     });
+  });
+
+  it("applies no discount, since the config has no intro discount", async () => {
+    await createCheckoutSession(learner, "monthly", "cus_1");
+    await createCheckoutSession(learner, "yearly", "cus_1");
+    expect(mocks.sessionsCreate.mock.calls[0][0].discounts).toBeUndefined();
+    expect(mocks.sessionsCreate.mock.calls[1][0].discounts).toBeUndefined();
   });
 
   it("uses the same idempotency key for two calls in the same five minutes, and a different one for the other period", async () => {

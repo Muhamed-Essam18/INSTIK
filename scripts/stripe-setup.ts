@@ -9,7 +9,7 @@
 
 import { existsSync } from "node:fs";
 import Stripe from "stripe";
-import { billing, lookupKey, periods, pricesAreSet, validateBilling, type Period } from "../src/lib/billing/plans.ts";
+import { billing, introCouponId, lookupKey, periods, pricesAreSet, validateBilling, type Period } from "../src/lib/billing/plans.ts";
 
 for (const file of [".env.local", ".env"]) {
   if (existsSync(file)) process.loadEnvFile(file); // never overrides values already in the environment
@@ -19,7 +19,7 @@ const checkOnly = process.argv.includes("--check");
 const key = process.env.STRIPE_SECRET_KEY;
 if (!key) fail("STRIPE_SECRET_KEY is not set.");
 // Keep this check in step with the one in src/lib/env.ts (that module is server-only, so the script cannot import it).
-if (key.startsWith("sk_live_") && process.env.BILLING_LIVE !== "true") {
+if (/^[sr]k_live_/.test(key) && process.env.BILLING_LIVE !== "true") {
   fail("STRIPE_SECRET_KEY is a live key, but BILLING_LIVE is not set to true. Test-mode keys only until launch.");
 }
 
@@ -117,6 +117,33 @@ async function archiveOlderPrices(productId: string, period: Period) {
   }
 }
 
+/** The intro-discount coupon (monthly plan): percent off for the first N months. Checkout applies it by id. */
+async function ensureIntroCoupon() {
+  const id = introCouponId();
+  const terms = billing.introDiscount;
+  if (!id || !terms) return;
+  let existing: Stripe.Coupon | undefined;
+  try {
+    existing = await stripe.coupons.retrieve(id);
+  } catch (error) {
+    if ((error as { code?: string }).code !== "resource_missing") throw error;
+  }
+  if (existing) {
+    if (!existing.valid) differences.push(`Coupon ${id} exists but is no longer valid; change the terms to get a new coupon id`);
+    return;
+  }
+  await reconcile(`Coupon ${id} (${terms.percentOff}% off for ${terms.months} months) does not exist`, async () => {
+    await stripe.coupons.create({
+      id,
+      name: `${terms.percentOff}% off your first ${terms.months} months`,
+      percent_off: terms.percentOff,
+      duration: "repeating",
+      duration_in_months: terms.months,
+      metadata: { [MARK]: "intro" },
+    });
+  });
+}
+
 async function ensurePortal() {
   const wanted: Stripe.BillingPortal.ConfigurationCreateParams = {
     business_profile: { headline: "Manage your Instik plan" },
@@ -129,7 +156,7 @@ async function ensurePortal() {
         enabled: true,
         mode: "at_period_end",
         proration_behavior: "none",
-        cancellation_reason: { enabled: false, options: [] },
+        // No survey: cancellation_reason is left out and Stripe defaults it to off (an empty options list is rejected).
       },
       // Plan changes are off here: the portal can only defer a change to the end of the period for a shorter interval or a
       // lower price, never monthly to yearly, and the product rule is "end of period, no proration" in both directions.
@@ -167,6 +194,7 @@ for (const period of periods) {
   await ensurePrice(productId, period);
   if (productId) await archiveOlderPrices(productId, period);
 }
+await ensureIntroCoupon();
 await ensurePortal();
 
 if (differences.length === 0) {

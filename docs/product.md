@@ -93,9 +93,11 @@ Hours, Roadmap, Hosts, Up next, Done for today. Stages: Hear it → Follow it �
 - PostgreSQL + Prisma.
 - Auth.js: Google and email magic link.
 - Mux or Cloudflare Stream for video.
-- Stripe (or Paddle as merchant of record) for subscriptions.
+- Stripe for subscriptions (decided).
 - Vercel + managed Postgres for hosting.
 
 ## Still to decide (use placeholders until then)
 
-Prices and the free/full split; transliteration standard; provisional roadmap hour estimates; video host choice (Mux vs Cloudflare Stream); payment provider.
+The free/full split; transliteration standard; provisional roadmap hour estimates; video host choice (Mux vs Cloudflare Stream).
+
+**Decided (December 2026):** payment provider is Stripe. Currency is EUR, tax-inclusive. Full access is €4.00 a month or €40.80 a year (twelve months less 15%), with no intro discount. The one place these are set is `src/lib/billing/plans.ts`.

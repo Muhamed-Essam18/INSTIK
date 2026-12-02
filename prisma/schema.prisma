@@ -276,6 +276,8 @@ model Subscription {
   plan                 BillingPlan
   currentPeriodEnd     DateTime
   cancelAtPeriodEnd    Boolean
+  // The other period, when a switch is scheduled for the end of the current one (a Stripe subscription schedule); null otherwise.
+  scheduledPlan        BillingPlan?
   // When Stripe created that subscription; decides whether a different subscription may replace an ended row.
   stripeCreatedAt      DateTime
   // When the Stripe read that produced this row started; a later write is applied only if its read started no earlier.

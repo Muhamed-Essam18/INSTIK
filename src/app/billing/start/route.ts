@@ -33,7 +33,9 @@ export async function GET(request: NextRequest) {
       return go(settingsPath());
     }
     return NextResponse.redirect(await createCheckoutSession(learner, period.data, customerId), 303);
-  } catch {
+  } catch (error) {
+    // The page only says "unavailable"; the cause goes to the server log (a Stripe message names no key or learner data).
+    console.error("[billing] checkout start failed:", error instanceof Error ? error.message : "unknown error");
     return go(`${pricingPath()}?checkout=unavailable`);
   }
 }

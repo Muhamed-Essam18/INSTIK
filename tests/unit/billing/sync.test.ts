@@ -192,6 +192,9 @@ describe("decideUpsert", () => {
     currentPeriodEnd: new Date("2026-01-01"),
     cancelAtPeriodEnd: false,
     stripeCreatedAt: new Date("2025-11-01"),
+    scheduleId: null,
+    priceId: "price_m",
+    scheduledPlan: null,
     ...over,
   });
   const stored = (over: Partial<StoredSubscription> = {}): StoredSubscription => ({

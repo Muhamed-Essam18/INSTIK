@@ -1,8 +1,9 @@
 import "server-only";
 import { db } from "@/lib/db";
-import { lookupKey, type Period } from "./plans";
+import { introCouponId, lookupKey, type Period } from "./plans";
 import { parseSubscriptionSummary } from "./schemas";
 import { siteOrigin, stripe } from "./stripe";
+import { syncNow } from "./deps";
 import { getFreshSubscription } from "./subscription";
 
 // Everything that talks to Stripe on a learner's behalf: the customer, Checkout and the Customer Portal.
@@ -63,6 +64,8 @@ export async function createCheckoutSession(learner: Learner, period: Period, cu
       customer: customerId,
       client_reference_id: learner.id,
       line_items: [{ price, quantity: 1 }],
+      // The intro discount (monthly plan only) is a Stripe coupon made by scripts/stripe-setup.ts.
+      ...(period === "monthly" && introCouponId() ? { discounts: [{ coupon: introCouponId()! }] } : {}),
       subscription_data: { metadata: { userId: learner.id } },
       automatic_tax: { enabled: true },
       billing_address_collection: "required",
@@ -97,4 +100,57 @@ export async function createPortalSession(learner: { id: string }, flow?: Portal
     ...(flowData ? { flow_data: flowData } : {}),
   });
   return session.url;
+}
+
+/** What the in-app plan switch can answer. */
+export type SwitchResult = "scheduled" | "undone" | "nothing-to-do";
+
+async function currentSubscription(userId: string) {
+  const row = await getFreshSubscription(userId);
+  if (!row) return null;
+  const sub = await stripe().subscriptions.retrieve(row.stripeSubscriptionId);
+  return { row, sub };
+}
+
+const scheduleIdOf = (schedule: string | { id: string } | null | undefined) => (typeof schedule === "string" ? schedule : (schedule?.id ?? null));
+
+/**
+ * Moves the learner to the other period when their current one ends: a subscription schedule with the current period as its
+ * first phase and the other Price as its second, and no proration. Nothing is charged or changed today. Choosing the period
+ * they are already on is the same as undoing a scheduled switch.
+ */
+export async function scheduleSwitch(learner: { id: string }, to: Period): Promise<SwitchResult> {
+  const found = await currentSubscription(learner.id);
+  if (!found || found.row.status !== "ACTIVE" || found.row.cancelAtPeriodEnd) return "nothing-to-do";
+  const { row, sub } = found;
+  if ((to === "yearly") === (row.plan === "YEARLY")) return undoSwitch(learner);
+
+  const [currentPriceId, nextPriceId] = [sub.items.data[0].price.id, await findPriceId(to)];
+  let scheduleId = scheduleIdOf(sub.schedule);
+  if (!scheduleId) scheduleId = (await stripe().subscriptionSchedules.create({ from_subscription: sub.id })).id;
+  const schedule = await stripe().subscriptionSchedules.retrieve(scheduleId);
+  const phase = schedule.current_phase;
+  if (!phase) throw new Error("The subscription schedule has no current phase");
+
+  const phaseCommon = { proration_behavior: "none", automatic_tax: { enabled: true }, metadata: { userId: learner.id } } as const;
+  await stripe().subscriptionSchedules.update(scheduleId, {
+    end_behavior: "release",
+    proration_behavior: "none",
+    phases: [
+      { ...phaseCommon, items: [{ price: currentPriceId, quantity: 1 }], start_date: phase.start_date, end_date: phase.end_date },
+      { ...phaseCommon, items: [{ price: nextPriceId, quantity: 1 }], duration: { interval: to === "yearly" ? "year" : "month", interval_count: 1 } },
+    ],
+  });
+  await syncNow(sub.id);
+  return "scheduled";
+}
+
+/** Cancels a scheduled switch: the schedule is released and the subscription carries on exactly as it is. */
+export async function undoSwitch(learner: { id: string }): Promise<SwitchResult> {
+  const found = await currentSubscription(learner.id);
+  const scheduleId = scheduleIdOf(found?.sub.schedule);
+  if (!found || !scheduleId) return "nothing-to-do";
+  await stripe().subscriptionSchedules.release(scheduleId);
+  await syncNow(found.sub.id);
+  return "undone";
 }

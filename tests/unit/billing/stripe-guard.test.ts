@@ -34,6 +34,8 @@ describe("billing environment", () => {
     const text = message(() => parseEnv({ ...valid, STRIPE_SECRET_KEY: "sk_live_supersecret" }));
     expect(text).toContain("STRIPE_SECRET_KEY");
     expect(text).not.toContain("supersecret");
+    // A restricted live key is a live key too.
+    expect(() => parseEnv({ ...valid, STRIPE_SECRET_KEY: "rk_live_restricted" })).toThrow(/STRIPE_SECRET_KEY/);
   });
 
   it("accepts a live key with BILLING_LIVE=true", () => {

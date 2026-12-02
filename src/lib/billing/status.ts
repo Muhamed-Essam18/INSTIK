@@ -1,5 +1,5 @@
 import { hasFullAccess, type SubscriptionFacts, type SubscriptionStatus } from "./access";
-import type { ParsedSubscription } from "./schemas";
+import type { ParsedSchedule, ParsedSubscription } from "./schemas";
 
 // Pure mapping between Stripe's subscription and our row, and from our row to what settings shows.
 
@@ -42,6 +42,12 @@ export type MappedSubscription = {
   currentPeriodEnd: Date;
   cancelAtPeriodEnd: boolean;
   stripeCreatedAt: Date;
+  /** The schedule managing the subscription, if any; `sync` reads it to fill `scheduledPlan`. */
+  scheduleId: string | null;
+  /** The Price now charged. */
+  priceId: string;
+  /** The other period, scheduled to start when this one ends; null for none. Filled by `sync`, never by `mapSubscription`. */
+  scheduledPlan: BillingPlanName | null;
 };
 
 /** The row fields for a parsed Stripe subscription, or null when its plan cannot be told (treated as unreadable). */
@@ -59,13 +65,34 @@ export function mapSubscription(subscription: ParsedSubscription): MappedSubscri
     currentPeriodEnd: new Date(periodEnd * 1000),
     cancelAtPeriodEnd: subscription.cancel_at_period_end,
     stripeCreatedAt: new Date(subscription.created * 1000),
+    scheduleId: subscription.schedule ?? null,
+    priceId: items[0].price.id,
+    scheduledPlan: null,
   };
+}
+
+/**
+ * The plan a schedule moves the subscription to, or null: only an active schedule with a later phase that charges a
+ * different Price than the one now. There are two plans, so a different Price means the other period.
+ */
+export function scheduledPlanOf(schedule: ParsedSchedule, current: BillingPlanName, currentPriceId: string): BillingPlanName | null {
+  if (schedule.status !== "active" || schedule.phases.length < 2) return null;
+  const last = schedule.phases[schedule.phases.length - 1];
+  if (last.items[0].price === currentPriceId) return null;
+  return current === "MONTHLY" ? "YEARLY" : "MONTHLY";
 }
 
 export type PlanDisplay =
   | { state: "free" }
   | { state: "ended" }
-  | { state: "active" | "ending" | "past-due"; plan: BillingPlanName; periodEnd: Date; dateLabel: string };
+  | {
+      state: "active" | "ending" | "past-due";
+      plan: BillingPlanName;
+      periodEnd: Date;
+      dateLabel: string;
+      /** The other period, when a switch is scheduled for the end of this one (only while the plan is active). */
+      scheduledPlan: BillingPlanName | null;
+    };
 
 /** "14 March 2026", in the learner's time zone when it is valid, otherwise UTC. */
 export function formatPlanDate(date: Date, timeZone?: string | null): string {
@@ -80,12 +107,18 @@ export function formatPlanDate(date: Date, timeZone?: string | null): string {
 
 /** What the settings plan section shows for a stored row. */
 export function planDisplay(
-  row: (SubscriptionFacts & { plan: BillingPlanName }) | null | undefined,
+  row: (SubscriptionFacts & { plan: BillingPlanName; scheduledPlan?: BillingPlanName | null }) | null | undefined,
   now: Date,
   timeZone?: string | null,
 ): PlanDisplay {
   if (!row) return { state: "free" };
   if (!hasFullAccess(row, now)) return { state: "ended" };
   const state = row.status === "PAST_DUE" ? "past-due" : row.cancelAtPeriodEnd ? "ending" : "active";
-  return { state, plan: row.plan, periodEnd: row.currentPeriodEnd, dateLabel: formatPlanDate(row.currentPeriodEnd, timeZone) };
+  return {
+    state,
+    plan: row.plan,
+    periodEnd: row.currentPeriodEnd,
+    dateLabel: formatPlanDate(row.currentPeriodEnd, timeZone),
+    scheduledPlan: state === "active" ? (row.scheduledPlan ?? null) : null,
+  };
 }

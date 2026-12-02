@@ -53,5 +53,16 @@ export const eventFixture = (type: string, object: Over, id = "evt_1") => ({
   data: { object },
 });
 
+/** A subscription schedule moving from `fromPrice` to `toPrice` (two phases), or with one phase when `toPrice` is null. */
+export const scheduleFixture = (fromPrice: string, toPrice: string | null, over: Over = {}) => ({
+  id: "sub_sched_1",
+  status: "active",
+  phases: [
+    { start_date: T0, items: [{ price: fromPrice, quantity: 1 }] },
+    ...(toPrice ? [{ start_date: T0 + 30 * DAY, items: [{ price: toPrice, quantity: 1 }] }] : []),
+  ],
+  ...over,
+});
+
 export const T_START = T0;
 export const DAY_SECONDS = DAY;

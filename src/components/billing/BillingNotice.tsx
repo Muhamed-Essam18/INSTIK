@@ -14,6 +14,8 @@ const messages: Record<string, string> = {
   "checkout:unavailable": "We couldn't reach the payment page. Please try again in a moment.",
   "billing:success": "You have Full access. Enjoy every video.",
   "billing:pending": "Setting things up. This usually takes a few seconds.",
+  "billing:plan-scheduled": "Done. Your plan changes when your current period ends. Nothing is charged today.",
+  "billing:plan-undone": "Done. Your plan stays as it is.",
   "billing:unavailable": "We couldn't reach the payment page. Please try again in a moment.",
 };
 const TAKING_LONGER =

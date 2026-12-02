@@ -7,6 +7,7 @@ import { PricingSwitch } from "@/components/marketing/PricingSwitch";
 import { StartCta } from "@/components/marketing/StartLink";
 import { Wrap } from "@/components/marketing/Wrap";
 import { outlineButton } from "@/components/marketing/buttons";
+import { billing } from "@/lib/billing/plans";
 import { pricing } from "@/lib/marketing/copy";
 
 export const metadata: Metadata = {
@@ -37,7 +38,7 @@ export default function PricingPage() {
             items={free.items}
             price={
               <>
-                <span className="font-display text-[44px] leading-12 font-extrabold">{free.price}</span>
+                <span className="font-display text-[44px] leading-12 font-extrabold">{new Intl.NumberFormat("en", { style: "currency", currency: billing.currency.toUpperCase(), maximumFractionDigits: 0 }).format(0)}</span>
                 <span className="text-slate">{free.per}</span>
               </>
             }

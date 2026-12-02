@@ -30,7 +30,7 @@ const envSchema = z.object({
 }).superRefine((value, ctx) => {
   // Test-mode keys only until launch: a live key needs an explicit BILLING_LIVE=true.
   // (scripts/stripe-setup.ts repeats this check because it cannot import this server-only module; keep them in step.)
-  if (value.STRIPE_SECRET_KEY?.startsWith("sk_live_") && value.BILLING_LIVE !== "true") {
+  if (/^[sr]k_live_/.test(value.STRIPE_SECRET_KEY ?? "") && value.BILLING_LIVE !== "true") {
     ctx.addIssue({ code: "custom", path: ["STRIPE_SECRET_KEY"], message: "a live key needs BILLING_LIVE=true" });
   }
   // The two Mux signing settings only work as a pair.

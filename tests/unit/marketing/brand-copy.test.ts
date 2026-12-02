@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { priceLabel, savingLabel } from "@/lib/billing/plans";
+import { billing, priceLabel, savingLabel } from "@/lib/billing/plans";
 import * as copy from "@/lib/marketing/copy";
 
 // Brand behaviours as acceptance criteria (constitution II): no streak pressure, urgency or real prices, no internal
@@ -34,9 +34,10 @@ describe("marketing copy", () => {
   });
 
   it("keeps price placeholders visible", () => {
-    expect(priceLabel("monthly")).toMatch(/^\[.*\]$/);
-    expect(priceLabel("yearly")).toMatch(/^\[.*\]$/);
-    expect(savingLabel()).toMatch(/^\[.*\]$/);
+    const none = { ...billing, amounts: { monthly: null, yearly: null } };
+    expect(priceLabel("monthly", none)).toMatch(/^\[.*\]$/);
+    expect(priceLabel("yearly", none)).toMatch(/^\[.*\]$/);
+    expect(savingLabel(none)).toMatch(/^\[.*\]$/);
   });
 
   it("has the agreed pricing content", () => {

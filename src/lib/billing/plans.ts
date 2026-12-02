@@ -4,15 +4,29 @@
 export type Period = "monthly" | "yearly";
 export const periods: readonly Period[] = ["monthly", "yearly"];
 
-export const billing = {
+export type BillingConfig = {
+  currency: string;
+  taxInclusive: boolean;
+  productName: string;
+  /** Minor units (cents). `null` while prices are placeholders. */
+  amounts: { monthly: number | null; yearly: number | null };
+  /** A percentage off the first months of the monthly plan, applied at checkout as a Stripe coupon. Omit for none. */
+  introDiscount?: { percentOff: number; months: number };
+};
+
+export const billing: BillingConfig = {
   currency: "eur",
   taxInclusive: true,
   productName: "Instik Full access",
-  /** Minor units (cents). `null` while prices are placeholders. */
-  amounts: { monthly: null, yearly: null } as { monthly: number | null; yearly: number | null },
+  // Monthly 4.00; yearly is twelve months less 15% (4.00 x 12 = 48.00, minus 15% = 40.80). No intro discount.
+  amounts: { monthly: 400, yearly: 4080 },
 };
 
-export type BillingConfig = typeof billing;
+/** The Stripe coupon id for the intro discount; it changes with the terms, so new terms mean a new coupon. */
+export function introCouponId(config: BillingConfig = billing): string | null {
+  const d = config.introDiscount;
+  return d ? `instik_intro_monthly_${d.percentOff}pct_${d.months}m` : null;
+}
 
 const PLACEHOLDER_PRICE = "[PRICE]";
 const PLACEHOLDER_SAVING = "[Save X%]";
@@ -63,6 +77,10 @@ export function validateBilling(config: BillingConfig = billing): void {
   if (!isAmount(yearly)) throw new Error("billing.amounts.yearly must be a positive whole number, or both amounts null");
   if (yearly >= 12 * monthly) throw new Error("billing.amounts.yearly must be less than 12 times the monthly amount");
   if (yearly <= monthly) throw new Error("billing.amounts.yearly must be greater than the monthly amount");
+  const d = config.introDiscount;
+  if (d && !(Number.isInteger(d.months) && d.months > 0 && d.percentOff > 0 && d.percentOff < 100)) {
+    throw new Error("billing.introDiscount needs whole months above 0 and a percentOff between 0 and 100");
+  }
 }
 
 /** Billing can start a charge only with real prices, a Stripe secret key and a webhook secret. */

@@ -20,6 +20,8 @@ afterEach(() => {
 
 describe("placeholder amounts", () => {
   it("show [PRICE] for both periods and [Save X%] on Yearly, as in the design", () => {
+    billing.amounts.monthly = null;
+    billing.amounts.yearly = null;
     setup();
     expect(screen.getByText("[PRICE]")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Yearly" }));

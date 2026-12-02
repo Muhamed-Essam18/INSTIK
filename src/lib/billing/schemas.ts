@@ -20,6 +20,8 @@ export const subscriptionSchema = z.object({
   created: z.number().int().positive(),
   cancel_at_period_end: z.boolean(),
   metadata: z.record(z.string(), z.string()).default({}),
+  /** The subscription schedule managing this subscription, if any (an id, or the expanded object). */
+  schedule: idOrObject.nullable().optional(),
   items: z.object({
     data: z
       .array(
@@ -36,6 +38,21 @@ export const subscriptionSchema = z.object({
   }),
 });
 export type ParsedSubscription = z.infer<typeof subscriptionSchema>;
+
+/** A subscription schedule, reduced to its phases' prices: a switch is scheduled when a later phase has another price. */
+export const scheduleSchema = z.object({
+  id: z.string().min(1),
+  status: z.string().min(1),
+  phases: z.array(
+    z.object({
+      start_date: z.number().int().positive(),
+      items: z
+        .array(z.object({ price: idOrObject, quantity: z.number().int().optional() }))
+        .min(1),
+    }),
+  ),
+});
+export type ParsedSchedule = z.infer<typeof scheduleSchema>;
 
 /** A Checkout Session, reduced to what the return route and the sync read. */
 export const checkoutSessionSchema = z.object({
@@ -67,6 +84,7 @@ function safe<S extends z.ZodType>(schema: S) {
 
 export const parseEventEnvelope = safe(eventEnvelopeSchema);
 export const parseSubscription = safe(subscriptionSchema);
+export const parseSchedule = safe(scheduleSchema);
 export const parseCheckoutSession = safe(checkoutSessionSchema);
 export const parseInvoice = safe(invoiceSchema);
 export const parseSubscriptionSummary = safe(subscriptionSummarySchema);

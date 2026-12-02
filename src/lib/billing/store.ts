@@ -12,6 +12,7 @@ const fields = (mapped: MappedSubscription, startedAt: Date) => ({
   plan: mapped.plan,
   currentPeriodEnd: mapped.currentPeriodEnd,
   cancelAtPeriodEnd: mapped.cancelAtPeriodEnd,
+  scheduledPlan: mapped.scheduledPlan,
   stripeCreatedAt: mapped.stripeCreatedAt,
   syncedAt: startedAt,
 });

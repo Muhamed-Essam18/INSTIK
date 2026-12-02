@@ -8,6 +8,7 @@ import { PageFallback } from "@/components/screens/PageFallback";
 import { ProfileList } from "@/components/settings/ProfileList";
 import { hasFullAccess } from "@/lib/billing/access";
 import { billingEnabled } from "@/lib/billing/enabled";
+import { changePlan } from "@/lib/billing/plan-actions";
 import { getFullAccess } from "@/lib/billing/subscription";
 import { getTimeZone, listProfiles } from "@/lib/learner/profiles";
 import { addLanguagePath, settingsPath } from "@/lib/routes";
@@ -47,7 +48,13 @@ async function SettingsContent({ searchParams }: { searchParams: SearchParams })
           </p>
         </section>
       ) : (
-        <PlanSection subscription={subscription} timeZone={timeZone} billingOn={billingEnabled()} />
+        <PlanSection
+          subscription={subscription}
+          timeZone={timeZone}
+          billingOn={billingEnabled()}
+          canSwitchPlan={billingEnabled()}
+          changePlan={changePlan}
+        />
       )}
       <section aria-label="Your languages" className="flex flex-col gap-space-6">
         <ProfileList profiles={profiles} />

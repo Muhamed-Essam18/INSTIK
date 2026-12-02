@@ -10,12 +10,23 @@ import type { BillingPlanName } from "./status";
 
 // The server's view of a learner's subscription. This is where the access rule meets the database.
 
-export type SubscriptionRow = SubscriptionFacts & { plan: BillingPlanName; stripeSubscriptionId: string };
+export type SubscriptionRow = SubscriptionFacts & {
+  plan: BillingPlanName;
+  scheduledPlan: BillingPlanName | null;
+  stripeSubscriptionId: string;
+};
 
 async function readSubscription(userId: string): Promise<SubscriptionRow | null> {
   return db().subscription.findUnique({
     where: { userId },
-    select: { status: true, plan: true, currentPeriodEnd: true, cancelAtPeriodEnd: true, stripeSubscriptionId: true },
+    select: {
+      status: true,
+      plan: true,
+      scheduledPlan: true,
+      currentPeriodEnd: true,
+      cancelAtPeriodEnd: true,
+      stripeSubscriptionId: true,
+    },
   });
 }
 

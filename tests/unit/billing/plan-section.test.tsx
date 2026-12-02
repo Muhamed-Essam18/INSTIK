@@ -44,10 +44,10 @@ describe("Free (never subscribed)", () => {
 });
 
 describe("active", () => {
-  it("shows the plan, period, price placeholder and renewal date", () => {
+  it("shows the plan, period, price and renewal date", () => {
     show(row("ACTIVE"));
     expect(planLine().textContent).toContain("Monthly");
-    expect(planLine().textContent).toContain("[PRICE] per month");
+    expect(planLine().textContent).toContain("€4.00 per month");
     expect(screen.getByText("Renews on 14 March 2026.")).toBeTruthy();
   });
 

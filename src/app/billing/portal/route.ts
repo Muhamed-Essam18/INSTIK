@@ -22,7 +22,9 @@ export async function GET(request: NextRequest) {
   try {
     const url = await createPortalSession(learner, flow);
     return url ? NextResponse.redirect(url, 303) : go(pricingPath()); // no Stripe customer yet: nothing to manage
-  } catch {
+  } catch (error) {
+    // The page only says "unavailable"; the cause goes to the server log (a Stripe message names no key or learner data).
+    console.error("[billing] portal failed:", error instanceof Error ? error.message : "unknown error");
     return go(`${settingsPath()}?billing=unavailable`);
   }
 }
