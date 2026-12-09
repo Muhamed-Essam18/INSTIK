@@ -1,5 +1,5 @@
 import { formatMoney, formatMonth, formatMonthName } from "@/lib/earnings/format";
-import { LEFTOVER_CENTS_HELP, NOT_ENTERED, netZeroExplanation } from "@/lib/earnings/messages";
+import { LEFTOVER_CENTS_HELP, NOT_ENTERED, SOURCE_HAND, SOURCE_STRIPE, netZeroExplanation } from "@/lib/earnings/messages";
 import type { StatementView } from "@/lib/earnings/service";
 
 const row = "flex justify-between gap-space-4 border-b border-hairline py-space-3";
@@ -24,6 +24,14 @@ export function StatementCard({ statement }: { statement: StatementView }) {
         >
           {statement.final ? "Final" : "Estimated"}
         </span>
+        {revenue && (
+          <span className="inline-flex items-center rounded-pill bg-cream px-space-3 py-1 text-label font-semibold text-ink">
+            {revenue.source === "GATEWAY" ? SOURCE_STRIPE : SOURCE_HAND}
+          </span>
+        )}
+        {revenue?.source === "GATEWAY" && revenue.mode === "TEST" && (
+          <span className="inline-flex items-center rounded-pill bg-sun px-space-3 py-1 text-label font-semibold text-ink">Test mode</span>
+        )}
       </div>
       <div className="flex flex-col rounded-lg bg-paper p-space-6 shadow-sm">
         {revenue ? (
@@ -34,7 +42,7 @@ export function StatementCard({ statement }: { statement: StatementView }) {
                 <dd className="m-0">{money(revenue.grossCents)}</dd>
               </div>
               <div className={row}>
-                <dt>VAT collected</dt>
+                <dt>{revenue.source === "GATEWAY" ? "VAT collected, less VAT refunded" : "VAT collected"}</dt>
                 <dd className="m-0">{money(-revenue.vatCents)}</dd>
               </div>
               <div className={row}>

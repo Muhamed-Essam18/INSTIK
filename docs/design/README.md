@@ -45,6 +45,7 @@ Learner and creator screens always need an approved design first.
 | Requests: write, edit and close the content requests creators see | `/owner/requests` | 11 | No design yet; the creator side follows `CreatorDashboard.dc.html` ("What learners need next") |
 | Thumbnails: live videos with a new creator image waiting, current picture beside the new one, Approve, Decline with a required note | `/owner/thumbnails` | 13 | No design yet; linked from the owner nav (with a count) and the queue counts |
 | Thumbnail section on the review page: the current thumbnail, an optional owner image (preview, replace, remove) and the moment for the automatic frame with a frame preview | `/owner/review/[id]` | 13 | Added to the approved `OwnerReview.dc.html` screen; no design yet for the section |
+| Stripe revenue on the Earnings page: source label (From Stripe / Entered by hand), test-mode notice, last fetched time and Refresh, the payment list (50 a page), switch source with a confirmation, skipped-payment notes, Test mode marker on closed months | `/owner/earnings` | 16 | Added to the approved `OwnerEarnings.dc.html` statement; no design yet for these controls |
 
 These could be added to the design files when the canvas is next updated.
 

@@ -76,6 +76,7 @@ Hours, Roadmap, Hosts, Up next, Done for today. Stages: Hear it â†’ Follow it â†
 - The pool is split by each creator's share of **counted views** that month.
 - A **counted view**: at least 30 seconds of honest watch time (the same rules as Hours), at most once per learner per video per day, and only from learners with active full access at that time.
 - During the month the dashboard shows an estimate. The owner closes the month, which locks the numbers. Money is stored in integer cents, and rounding never makes the shares add up to more than the pool.
+- Each month's revenue figures (gross, VAT, payment fees, refunds) are filled in from Stripe, fetched when the owner asks and shown with when they were fetched. Entering them by hand stays as a marked fallback (for months before Stripe, or if Stripe cannot be reached); a month uses one source, never both. Test-mode and live-mode figures are never mixed. A refund that arrives after its month is closed becomes an adjustment in the next open month.
 - Payouts are bank transfers made by the owner, then marked as paid. Automatic payouts (e.g. Stripe Connect) come later.
 
 ## Multi-language and Arabic rules

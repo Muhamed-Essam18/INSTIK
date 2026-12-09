@@ -8,7 +8,10 @@ import {
   closeRefusal,
   fieldLabel,
   payoutRefusal,
+  refreshCooldown,
+  refreshRefusal,
   saveRefusal,
+  switchRefusal,
   type RevenueField,
 } from "./messages";
 import { earningsService } from "./instance";
@@ -113,5 +116,31 @@ export async function reversePayout(input: unknown): Promise<ActionResult> {
   const result = await earningsService().reversePayout(actor, { payoutId: parsed.data.payoutId, reason: parsed.data.reason });
   if (!result.ok) return { ok: false, message: payoutRefusal(result.reason) };
   updateTag(`creator-stats:${parsed.data.creatorId}`);
+  return { ok: true };
+}
+
+/** Refreshes an open month's figures from Stripe. Owner only; the service claims a 30-second cooldown, reads Stripe, and stores the result in one go. */
+export async function refreshRevenue(input: unknown): Promise<ActionResult<{ changed: boolean }>> {
+  const actor = await requireOwner(ownerEarningsPath());
+  const parsed = z.object({ month }).safeParse(input);
+  if (!parsed.success) return INPUT_PROBLEM;
+
+  const result = await earningsService().refreshRevenue(actor, parsed.data.month);
+  if (!result.ok) return { ok: false, message: result.reason === "cooldown" ? refreshCooldown(result.secondsLeft) : refreshRefusal(result.reason) };
+  updateTag("creator-earnings");
+  return { ok: true, changed: result.changed };
+}
+
+const switchInput = z.object({ month, to: z.enum(["MANUAL", "GATEWAY"]), confirm: z.literal(true) });
+
+/** Moves an open month to the other source. `confirm` must be literally true: the page asks first and says what will no longer be used. */
+export async function switchRevenueSource(input: unknown): Promise<ActionResult> {
+  const actor = await requireOwner(ownerEarningsPath());
+  const parsed = switchInput.safeParse(input);
+  if (!parsed.success) return INPUT_PROBLEM;
+
+  const result = await earningsService().switchSource(actor, { month: parsed.data.month, to: parsed.data.to });
+  if (!result.ok) return { ok: false, message: switchRefusal(result.reason) };
+  updateTag("creator-earnings");
   return { ok: true };
 }

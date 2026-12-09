@@ -510,6 +510,26 @@ enum MonthStatus {
   CLOSED
 }
 
+// Spec 16: which Stripe mode figures were fetched in. Test and live figures are never mixed.
+enum StripeMode {
+  LIVE
+  TEST
+}
+
+enum RevenueLineKind {
+  PAYMENT
+  REFUND
+  DISPUTE
+  FEE
+}
+
+enum RevenueLineStatus {
+  COUNTED
+  SKIPPED
+  LEFT_OUT
+  LATE
+}
+
 enum PayoutKind {
   PAID
   REVERSAL
@@ -569,6 +589,58 @@ model MonthlyRevenue {
   version      Int
   updatedById  String?
   updatedAt    DateTime          @updatedAt
+  // Spec 16, Stripe-sourced rows only (a check constraint keeps them in step with source): the mode and time of the last fetch.
+  mode         StripeMode?
+  fetchedAt    DateTime?
+  // Lines that block closing (another currency, unreadable) and lines left out for a harmless reason (not a subscription payment).
+  skippedCount Int               @default(0)
+  leftOutCount Int               @default(0)
+}
+
+// One Stripe item that a Stripe-sourced month's figures are made of. Replaced as a set on each refresh while the month is open;
+// a trigger refuses any change once the month is closed. No customer name, email or card data is ever stored here.
+model RevenueLine {
+  id         String            @id @default(cuid())
+  month      String
+  mode       StripeMode
+  // The balance transaction ("txn_...") and the charge or refund object behind it, so a figure can be checked in Stripe.
+  stripeId   String
+  chargeRef  String?
+  invoiceRef String?
+  kind       RevenueLineKind
+  occurredAt DateTime
+  // Whole cents. Payments: paid and VAT inside it. Refunds and disputes: returned and the VAT part returned (negative when a dispute is won back).
+  grossCents Int
+  vatCents   Int
+  feeCents   Int
+  currency   String
+  status     RevenueLineStatus
+  // Plain-language reason for SKIPPED, LEFT_OUT and LATE.
+  reason     String?
+
+  @@unique([mode, stripeId])
+  @@index([month, occurredAt])
+}
+
+// Every time an owner moved an open month from one source to the other. Append-only: a trigger refuses UPDATE and DELETE.
+// The figures that were set aside are kept here, so what was discarded can always be seen.
+model RevenueSourceSwitch {
+  id                    String            @id @default(cuid())
+  month                 String
+  fromSource            RevenueSourceKind
+  toSource              RevenueSourceKind
+  byId                  String?
+  at                    DateTime          @default(now())
+  // All null when the month had no figures yet.
+  discardedCurrency     String?
+  discardedGrossCents   Int?
+  discardedVatCents     Int?
+  discardedFeesCents    Int?
+  discardedRefundsCents Int?
+  discardedMode         StripeMode?
+  discardedFetchedAt    DateTime?
+
+  @@index([month, at])
 }
 
 // Every save of a month's revenue. Append-only: a trigger refuses UPDATE and DELETE.
@@ -589,36 +661,48 @@ model RevenueChange {
 
 // A correction entered in an open month for an earlier closed one. Append-only; a mistake is cancelled by an opposite entry.
 model RevenueAdjustment {
-  id          String   @id @default(cuid())
-  month       String
+  id             String      @id @default(cuid())
+  month          String
   // Signed, not zero, within plus or minus 1,000,000,000 (checked in code).
-  amountCents Int
+  amountCents    Int
   // The month's currency, copied from that month's revenue record when the adjustment is entered.
-  currency    String
+  currency       String
   // 1 to 200 characters (checked in code): which month it corrects and why.
-  note        String
-  byId        String?
-  at          DateTime @default(now())
+  note           String
+  byId           String?
+  at             DateTime    @default(now())
+  // Spec 16, set only for a late Stripe refund: the closed month it belongs to, its balance transaction and the mode.
+  // A unique key on (mode, stripeRef) makes one refund exactly one adjustment however often it is fetched (NULLs never clash, so hand-entered ones are free).
+  relatesToMonth String?
+  stripeRef      String?
+  mode           StripeMode?
 
+  @@unique([mode, stripeRef])
   @@index([month, at])
 }
 
 // A month that has been closed. The frozen figures never change; a trigger refuses any update once closed.
 model EarningsMonth {
-  month            String      @id
-  status           MonthStatus @default(OPEN)
-  closedAt         DateTime?
-  closedById       String?
-  currency         String
-  grossCents       Int
-  vatCents         Int
-  feesCents        Int
-  refundsCents     Int
-  adjustmentsCents Int
-  netCents         Int
-  poolCents        Int
-  instikCents      Int
-  totalViews       Int
+  month                String             @id
+  status               MonthStatus        @default(OPEN)
+  closedAt             DateTime?
+  closedById           String?
+  currency             String
+  grossCents           Int
+  vatCents             Int
+  feesCents            Int
+  refundsCents         Int
+  adjustmentsCents     Int
+  netCents             Int
+  poolCents            Int
+  instikCents          Int
+  totalViews           Int
+  // Spec 16: where the frozen figures came from. Null on months closed before Stripe revenue existed (shown as "Entered by hand").
+  source               RevenueSourceKind?
+  mode                 StripeMode?
+  fetchedAt            DateTime?
+  // Spec 16: claimed before each Stripe refresh so a month is refreshed at most once every 30 seconds, even by two owners at once.
+  lastRefreshAttemptAt DateTime?
 }
 
 // One creator's frozen earnings for a closed month. A trigger refuses UPDATE and DELETE (except SET NULL on creatorId).

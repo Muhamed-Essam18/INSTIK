@@ -29,7 +29,30 @@ const toRevenue = (row: {
   refundsCents: number;
   source: "MANUAL" | "GATEWAY";
   version: number;
-}): MonthRevenue => ({ ...row });
+  mode: "LIVE" | "TEST" | null;
+  fetchedAt: Date | null;
+  skippedCount: number;
+  leftOutCount: number;
+}): MonthRevenue => ({
+  month: row.month,
+  currency: row.currency,
+  grossCents: row.grossCents,
+  vatCents: row.vatCents,
+  feesCents: row.feesCents,
+  refundsCents: row.refundsCents,
+  source: row.source,
+  version: row.version,
+  mode: row.mode,
+  fetchedAt: row.fetchedAt,
+  skippedCount: row.skippedCount,
+  leftOutCount: row.leftOutCount,
+});
+
+/** Makes sure the month's row exists (open, zeros) so it can be locked or claimed. Safe to repeat. */
+async function ensureMonthRow(p: Client, month: string): Promise<void> {
+  await p.$executeRaw`INSERT INTO "EarningsMonth" ("month","status","currency","grossCents","vatCents","feesCents","refundsCents","adjustmentsCents","netCents","poolCents","instikCents","totalViews")
+    VALUES (${month},'OPEN',${CURRENCY},0,0,0,0,0,0,0,0,0) ON CONFLICT ("month") DO NOTHING`;
+}
 
 const toClosed = (row: {
   month: string;
@@ -45,7 +68,27 @@ const toClosed = (row: {
   poolCents: number;
   instikCents: number;
   totalViews: number;
-}): ClosedMonth => ({ ...row, closedAt: row.closedAt ?? new Date(0) });
+  source: "MANUAL" | "GATEWAY" | null;
+  mode: "LIVE" | "TEST" | null;
+  fetchedAt: Date | null;
+}): ClosedMonth => ({
+  month: row.month,
+  closedAt: row.closedAt ?? new Date(0),
+  closedById: row.closedById,
+  currency: row.currency,
+  grossCents: row.grossCents,
+  vatCents: row.vatCents,
+  feesCents: row.feesCents,
+  refundsCents: row.refundsCents,
+  adjustmentsCents: row.adjustmentsCents,
+  netCents: row.netCents,
+  poolCents: row.poolCents,
+  instikCents: row.instikCents,
+  totalViews: row.totalViews,
+  source: row.source,
+  mode: row.mode,
+  fetchedAt: row.fetchedAt,
+});
 
 const toPayout = (row: PayoutRow): PayoutRow => ({ ...row });
 
@@ -84,8 +127,7 @@ export const prismaEarningsStore: EarningsStore = {
       const tx: EarningsTx = {
         async lockMonth(month) {
           // The month row may not exist yet: make sure it does (open, zeros), then take the row lock so two owners cannot both change it.
-          await p.$executeRaw`INSERT INTO "EarningsMonth" ("month","status","currency","grossCents","vatCents","feesCents","refundsCents","adjustmentsCents","netCents","poolCents","instikCents","totalViews")
-            VALUES (${month},'OPEN',${CURRENCY},0,0,0,0,0,0,0,0,0) ON CONFLICT ("month") DO NOTHING`;
+          await ensureMonthRow(p, month);
           await p.$queryRaw`SELECT "month" FROM "EarningsMonth" WHERE "month" = ${month} FOR UPDATE`;
           const row = await p.earningsMonth.findUnique({ where: { month } });
           return row && row.status === "CLOSED" ? toClosed(row) : null;
@@ -123,6 +165,42 @@ export const prismaEarningsStore: EarningsStore = {
         async insertAdjustment(row) {
           await p.revenueAdjustment.create({ data: { month: row.month, amountCents: row.amountCents, currency: row.currency, note: row.note, byId: row.byId, at: row.at } });
         },
+        async replaceGatewaySnapshot(s) {
+          const data = {
+            currency: s.currency,
+            grossCents: s.figures.grossCents,
+            vatCents: s.figures.vatCents,
+            feesCents: s.figures.feesCents,
+            refundsCents: s.figures.refundsCents,
+            version: 0,
+            updatedById: s.updatedById,
+            mode: s.mode,
+            fetchedAt: s.fetchedAt,
+            skippedCount: s.skippedCount,
+            leftOutCount: s.leftOutCount,
+          };
+          await p.monthlyRevenue.upsert({ where: { month: s.month }, create: { month: s.month, source: "GATEWAY", ...data }, update: data });
+          // The set of lines is replaced as a whole. A line already stored for another (frozen) month keeps its place: skipDuplicates leaves it be.
+          await p.revenueLine.deleteMany({ where: { month: s.month } });
+          if (s.lines.length > 0) await p.revenueLine.createMany({ data: s.lines.map((l) => ({ ...l, month: s.month, mode: s.mode })), skipDuplicates: true });
+          await p.revenueChange.create({
+            data: { month: s.month, currency: s.currency, grossCents: data.grossCents, vatCents: data.vatCents, feesCents: data.feesCents, refundsCents: data.refundsCents, version: 0, byId: s.updatedById, at: s.fetchedAt },
+          });
+        },
+        async deleteRevenue(month) {
+          // The Stripe lines go with the row; the history (RevenueChange, RevenueSourceSwitch) stays.
+          await p.revenueLine.deleteMany({ where: { month } });
+          await p.monthlyRevenue.deleteMany({ where: { month } });
+        },
+        async appendSourceSwitch(row) {
+          await p.revenueSourceSwitch.create({ data: row });
+        },
+        async insertLateAdjustment(row) {
+          await p.revenueAdjustment.createMany({
+            data: [{ month: row.month, amountCents: row.amountCents, currency: row.currency, note: row.note, byId: row.byId, at: row.at, relatesToMonth: row.relatesToMonth, stripeRef: row.stripeRef, mode: row.mode }],
+            skipDuplicates: true,
+          });
+        },
         creatorViews: shared.creatorViews,
         async closeMonth(month, earnings) {
           await p.earningsMonth.update({
@@ -141,6 +219,9 @@ export const prismaEarningsStore: EarningsStore = {
               poolCents: month.poolCents,
               instikCents: month.instikCents,
               totalViews: month.totalViews,
+              source: month.source ?? null,
+              mode: month.mode ?? null,
+              fetchedAt: month.fetchedAt ?? null,
             },
           });
           if (earnings.length > 0) {
@@ -187,6 +268,60 @@ export const prismaEarningsStore: EarningsStore = {
   },
 
   getRevenue: (month) => reads(db()).getRevenue(month),
+
+  async claimRefresh(month, cooldownSeconds, now) {
+    const client = db();
+    await client.$transaction(async (p) => ensureMonthRow(p, month));
+    // One atomic update: it succeeds only for an open month whose last claim is old enough, so two owners cannot both pass.
+    const cutoff = new Date(now.getTime() - cooldownSeconds * 1000);
+    const claimed = await client.$executeRaw`UPDATE "EarningsMonth" SET "lastRefreshAttemptAt" = ${now}
+      WHERE "month" = ${month} AND "status" = 'OPEN' AND ("lastRefreshAttemptAt" IS NULL OR "lastRefreshAttemptAt" <= ${cutoff})`;
+    if (claimed === 1) return { claimed: true };
+    const row = await client.earningsMonth.findUnique({ where: { month }, select: { status: true, lastRefreshAttemptAt: true } });
+    if (!row || row.status === "CLOSED") return { claimed: false, reason: "closed" };
+    const last = row.lastRefreshAttemptAt?.getTime() ?? 0;
+    return { claimed: false, reason: "cooldown", secondsLeft: Math.max(1, Math.ceil((last + cooldownSeconds * 1000 - now.getTime()) / 1000)) };
+  },
+
+  async firstStripeSubscriptionAt() {
+    const first = await db().subscription.aggregate({ _min: { stripeCreatedAt: true } });
+    return first._min.stripeCreatedAt;
+  },
+
+  async listLines(month, page, pageSize) {
+    const client = db();
+    const [rows, total, grouped] = await Promise.all([
+      client.revenueLine.findMany({ where: { month }, orderBy: [{ occurredAt: "asc" }, { stripeId: "asc" }], skip: (page - 1) * pageSize, take: pageSize }),
+      client.revenueLine.count({ where: { month } }),
+      client.revenueLine.groupBy({ by: ["status"], where: { month }, _count: { _all: true } }),
+    ]);
+    const count = (status: string) => grouped.find((g) => g.status === status)?._count._all ?? 0;
+    return {
+      rows: rows.map((r) => ({
+        month: r.month,
+        mode: r.mode,
+        stripeId: r.stripeId,
+        chargeRef: r.chargeRef,
+        invoiceRef: r.invoiceRef,
+        kind: r.kind,
+        occurredAt: r.occurredAt,
+        grossCents: r.grossCents,
+        vatCents: r.vatCents,
+        feeCents: r.feeCents,
+        currency: r.currency,
+        status: r.status,
+        reason: r.reason,
+      })),
+      total,
+      skipped: count("SKIPPED"),
+      leftOut: count("LEFT_OUT"),
+    };
+  },
+
+  async adjustedRefs(mode) {
+    const rows = await db().revenueAdjustment.findMany({ where: { mode, stripeRef: { not: null } }, select: { stripeRef: true } });
+    return new Set(rows.flatMap((r) => (r.stripeRef ? [r.stripeRef] : [])));
+  },
 
   async getClosed(month) {
     const row = await db().earningsMonth.findUnique({ where: { month } });

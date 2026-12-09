@@ -1,3 +1,4 @@
+import { APP_ZONE } from "@/lib/time/warsaw";
 import { CURRENCY } from "./rules";
 
 // Display helpers for money, shares and days (spec 11). Pure: integer arithmetic only, no floats on an amount.
@@ -60,3 +61,8 @@ export const formatMonth = (key: string): string => monthLabel.format(dayToDate(
 
 /** "November" from a "YYYY-MM" month key. */
 export const formatMonthName = (key: string): string => monthOnly.format(dayToDate(`${key}-01`));
+
+const dateTime = new Intl.DateTimeFormat("en-GB", { timeZone: APP_ZONE, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+/** A moment as "2 Dec 2026, 14:05" in Warsaw time (the time zone every earnings month follows). */
+export const formatDateTime = (instant: Date): string => dateTime.format(instant);

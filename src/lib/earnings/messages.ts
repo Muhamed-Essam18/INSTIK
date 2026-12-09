@@ -86,7 +86,7 @@ export function adjustmentRefusal(reason: AdjustmentRefusal): string {
   }
 }
 
-export type CloseRefusal = "month" | "not-ended" | "no-revenue";
+export type CloseRefusal = "month" | "not-ended" | "no-revenue" | "skipped-lines" | "wrong-mode";
 
 export function closeRefusal(reason: CloseRefusal): string {
   switch (reason) {
@@ -96,6 +96,10 @@ export function closeRefusal(reason: CloseRefusal): string {
       return "This month hasn't ended yet. You can close it once it has.";
     case "no-revenue":
       return "Enter this month's revenue first, then close it.";
+    case "skipped-lines":
+      return "Some Stripe payments for this month weren't counted (for example another currency). Sort that out, or switch the month to figures entered by hand, then close it.";
+    case "wrong-mode":
+      return "These figures were fetched in the other Stripe mode (test or live). Refresh them, or switch the month to figures entered by hand, then close it.";
   }
 }
 
@@ -124,3 +128,84 @@ export function payoutRefusal(reason: PayoutRefusal): string {
       return "This payment has already been undone.";
   }
 }
+
+// ---- Spec 16: Stripe revenue ----
+
+export type RefreshRefusal = "month" | "future" | "closed" | "unavailable" | "manual" | "unreachable" | "rate-limited" | "auth" | "unexpected-shape" | "wrong-mode" | "too-large";
+
+/** The sentence shown when a refresh from Stripe did not go through. Says what happened and what to do next; nothing from Stripe's own text. */
+export function refreshRefusal(reason: RefreshRefusal): string {
+  switch (reason) {
+    case "month":
+      return "Choose a month from the list.";
+    case "future":
+      return "That month hasn't started yet.";
+    case "closed":
+      return "This month is closed, so its numbers stay as they are.";
+    case "unavailable":
+      return "Stripe isn't set up on this site yet. You can enter the figures by hand.";
+    case "manual":
+      return "This month uses figures entered by hand. Switch to Stripe first if you want them from Stripe.";
+    case "unreachable":
+      return "We couldn't reach Stripe. The figures shown are from the last time it worked. Try again in a minute, or enter them by hand.";
+    case "rate-limited":
+      return "Stripe asked us to slow down. Please try again in a minute.";
+    case "auth":
+      return "Stripe didn't accept our access key, so nothing was changed. Please check the key in the site settings.";
+    case "unexpected-shape":
+      return "Stripe sent something we couldn't read, so nothing was changed. Please try again, and tell the developers if it keeps happening.";
+    case "wrong-mode":
+      return "Stripe sent figures from the other mode (test or live), so nothing was changed. Please check the key in the site settings.";
+    case "too-large":
+      return "This month has more payments than one refresh can read, so nothing was changed. You can enter the figures by hand for now.";
+  }
+}
+
+/** Shown when a refresh was asked for too soon after the last one. */
+export const refreshCooldown = (secondsLeft: number) => `Refreshed a moment ago. Please try again in ${secondsLeft} second${secondsLeft === 1 ? "" : "s"}.`;
+
+export const REFRESHED = "Updated from Stripe.";
+export const REFRESHED_NO_CHANGE = "Already up to date with Stripe.";
+
+export const SOURCE_STRIPE = "From Stripe";
+export const SOURCE_HAND = "Entered by hand";
+export const MODE_TEST_NOTICE = "Test mode, not real money.";
+export const MODE_LIVE = "Live";
+export const NOT_FETCHED = "These figures haven't been fetched from Stripe yet.";
+export const NO_PAYMENTS = "Stripe has no payments for this month.";
+
+/** Why a month with Stripe figures can't be closed yet (skipped payments, or figures fetched in the other mode). */
+export const CLOSE_BLOCKED_STRIPE =
+  "These Stripe figures can't be closed yet: some payments weren't counted (for example another currency), or they were fetched in the other mode. Refresh them, or enter the figures by hand.";
+
+export type SwitchRefusal = "month" | "future" | "closed" | "same-source" | "no-figures" | "unavailable";
+
+/** The sentence shown when a source switch is not accepted. */
+export function switchRefusal(reason: SwitchRefusal): string {
+  switch (reason) {
+    case "month":
+      return "Choose a month from the list.";
+    case "future":
+      return "That month hasn't started yet.";
+    case "closed":
+      return "This month is closed, so its numbers stay as they are.";
+    case "same-source":
+      return "This month already uses that source.";
+    case "no-figures":
+      return "There is nothing to switch yet. Just fetch the figures from Stripe or enter them by hand.";
+    case "unavailable":
+      return "Stripe isn't set up on this site yet.";
+  }
+}
+
+/** The calm confirmation before a month changes source. It says what will no longer be used, and that a record is kept. */
+export const SWITCH_CONFIRM = (monthLabel: string, to: "MANUAL" | "GATEWAY") =>
+  to === "MANUAL"
+    ? `Switch ${monthLabel} to figures entered by hand? The Stripe figures for this month will no longer be used. A record of what was set aside is kept.`
+    : `Switch ${monthLabel} to Stripe? The figures entered by hand for this month will no longer be used. A record of what was set aside is kept.`;
+
+export const NO_STRIPE_SUBSCRIPTIONS_YET =
+  "Our records show no Stripe subscription before this month ended, so Stripe probably has nothing for it. Entering the figures by hand is the likely fit.";
+
+export const OTHER_MODE_FIGURES =
+  "The figures stored for this month were fetched in the other mode (test or live), so they aren't shown. Refresh to fetch them again, or enter them by hand instead.";

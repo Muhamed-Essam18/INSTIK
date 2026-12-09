@@ -1,7 +1,10 @@
 import { buildDashboard, type DashboardStore, type VideoStat } from "@/lib/earnings/dashboard-data";
-import { createManualRevenueSource, type MonthRevenue } from "@/lib/earnings/revenue-source";
+import { createManualRevenueSource, createStripeRevenueSource, type MonthRevenue, type RevenueMode, type RevenueSource } from "@/lib/earnings/revenue-source";
 import {
   createEarningsService,
+  type RefreshGateway,
+  type RevenueLineRow,
+  type SourceSwitchRow,
   type AdjustmentRecord,
   type ClosedMonth,
   type CreatorViewCount,
@@ -32,6 +35,11 @@ export type EarningsState = {
   payouts: PayoutRow[];
   /** Counted views per creator, by month. */
   views: Map<string, CreatorViewCount[]>;
+  /** Spec 16: Stripe lines by month, and the last refresh claim by month. */
+  lines: Map<string, RevenueLineRow[]>;
+  claims: Map<string, Date>;
+  /** Spec 16: every source switch, in order. */
+  switches: SourceSwitchRow[];
 };
 
 // Raw rows for the creator dashboard tests: the in-memory dashboard store computes every figure from these, like the real queries do.
@@ -55,6 +63,13 @@ export type EarningsSetup = {
   views?: Record<string, CreatorViewCount[]>;
   dashboard?: DashData;
   now?: string;
+  /** Spec 16: a Stripe reader and the site's mode. Without them Stripe is "not set up", as on a site with no key. */
+  gateway?: RefreshGateway;
+  mode?: RevenueMode;
+  /** When Stripe created the earliest subscription (ISO), or null for none. Default: early 2026. */
+  firstSubscriptionAt?: string | null;
+  /** Months already closed before the test starts (for late-refund scenarios). */
+  closedMonths?: Record<string, Partial<ClosedMonth>>;
 };
 
 export const creatorViews = (id: string, views: number, joinedDay = 1, name = id.toUpperCase()): CreatorViewCount => ({
@@ -85,7 +100,13 @@ export function setupEarnings(setup: EarningsSetup = {}) {
     earnings: new Map(),
     payouts: [],
     views: new Map(Object.entries(setup.views ?? {})),
+    lines: new Map(),
+    claims: new Map(),
+    switches: [],
   };
+  for (const [month, over] of Object.entries(setup.closedMonths ?? {})) {
+    state.closed.set(month, { month, closedAt: new Date("2026-11-02T10:00:00Z"), closedById: "boss", currency: "EUR", grossCents: 0, vatCents: 0, feesCents: 0, refundsCents: 0, adjustmentsCents: 0, netCents: 0, poolCents: 0, instikCents: 0, totalViews: 0, ...over });
+  }
   let seq = 0;
   const nextId = (p: string) => `${p}${(seq += 1)}`;
 
@@ -96,6 +117,7 @@ export function setupEarnings(setup: EarningsSetup = {}) {
     closed: new Map(state.closed),
     earnings: new Map(state.earnings),
     payouts: [...state.payouts],
+    lines: new Map(state.lines),
   });
 
   const tx: EarningsTx = {
@@ -126,6 +148,34 @@ export function setupEarnings(setup: EarningsSetup = {}) {
     },
     adjustments: async (month) => state.adjustments.filter((a) => a.month === month),
     insertAdjustment: async (row) => {
+      state.adjustments.push({ ...row, id: nextId("adj") });
+    },
+    replaceGatewaySnapshot: async (s) => {
+      state.revenue.set(s.month, {
+        month: s.month,
+        currency: s.currency,
+        ...s.figures,
+        source: "GATEWAY",
+        version: 0,
+        mode: s.mode,
+        fetchedAt: s.fetchedAt,
+        skippedCount: s.skippedCount,
+        leftOutCount: s.leftOutCount,
+      });
+      // Like the real store: this month's lines are replaced as a set; a line already stored for another month keeps its place.
+      const taken = new Set([...state.lines.entries()].filter(([m]) => m !== s.month).flatMap(([, rows]) => rows.map((r) => `${r.mode}:${r.stripeId}`)));
+      state.lines.set(s.month, s.lines.filter((l) => !taken.has(`${s.mode}:${l.stripeId}`)).map((l) => ({ ...l, month: s.month, mode: s.mode })));
+      state.changes.push({ month: s.month, currency: s.currency, ...s.figures, version: 0, byId: s.updatedById, at: new Date(s.fetchedAt) });
+    },
+    deleteRevenue: async (month) => {
+      state.revenue.delete(month);
+      state.lines.delete(month);
+    },
+    appendSourceSwitch: async (row) => {
+      state.switches.push({ ...row });
+    },
+    insertLateAdjustment: async (row) => {
+      if (state.adjustments.some((a) => a.mode === row.mode && a.stripeRef === row.stripeRef)) return;
       state.adjustments.push({ ...row, id: nextId("adj") });
     },
     creatorViews: async (month) => (state.views.get(month) ?? []).filter((c) => c.views > 0),
@@ -168,9 +218,35 @@ export function setupEarnings(setup: EarningsSetup = {}) {
     adjustments: async (month) => state.adjustments.filter((a) => a.month === month),
     earnings: async (month) => state.earnings.get(month) ?? [],
     payouts: async (month) => state.payouts.filter((p) => p.month === month),
+    // One atomic step (no await between the check and the write), like the real single UPDATE.
+    claimRefresh: async (month, cooldownSeconds, now) => {
+      if (state.closed.has(month)) return { claimed: false, reason: "closed" };
+      const last = state.claims.get(month);
+      if (last && now.getTime() - last.getTime() < cooldownSeconds * 1000) {
+        return { claimed: false, reason: "cooldown", secondsLeft: Math.max(1, Math.ceil((last.getTime() + cooldownSeconds * 1000 - now.getTime()) / 1000)) };
+      }
+      state.claims.set(month, new Date(now));
+      return { claimed: true };
+    },
+    firstStripeSubscriptionAt: async () => (setup.firstSubscriptionAt === undefined ? new Date("2026-01-01T00:00:00Z") : setup.firstSubscriptionAt ? new Date(setup.firstSubscriptionAt) : null),
+    listLines: async (month, page, pageSize) => {
+      const all = [...(state.lines.get(month) ?? [])].sort((a, b) => a.occurredAt.getTime() - b.occurredAt.getTime() || (a.stripeId < b.stripeId ? -1 : 1));
+      return {
+        rows: all.slice((page - 1) * pageSize, page * pageSize),
+        total: all.length,
+        skipped: all.filter((l) => l.status === "SKIPPED").length,
+        leftOut: all.filter((l) => l.status === "LEFT_OUT").length,
+      };
+    },
+    adjustedRefs: async (mode) => new Set(state.adjustments.filter((a) => a.mode === mode && a.stripeRef).map((a) => a.stripeRef as string)),
   };
 
-  const revenue = createManualRevenueSource(async (month) => state.revenue.get(month) ?? null);
+  // The same composition as instance.ts: a hand-entered row as it is, a Stripe row only in the mode the site runs in.
+  const manual = createManualRevenueSource(async (month) => state.revenue.get(month) ?? null);
+  const stripeSource = createStripeRevenueSource({ read: async (month) => state.revenue.get(month) ?? null, mode: setup.mode ?? "TEST" });
+  const revenue: RevenueSource = {
+    getMonthRevenue: async (month) => ((await manual.getMonthRevenue(month))?.source === "MANUAL" ? manual.getMonthRevenue(month) : stripeSource.getMonthRevenue(month)),
+  };
 
   // The dashboard's reads, computed from raw rows. Every one is filtered by the creator id it is given.
   const dash = setup.dashboard ?? {};
@@ -236,6 +312,6 @@ export function setupEarnings(setup: EarningsSetup = {}) {
     return buildDashboard({ store: dashStore, revenue, openRequests }, creatorId, month, new Date(minute));
   };
 
-  const service = createEarningsService({ store, revenue, readDashboard, now: () => clock.now });
+  const service = createEarningsService({ store, revenue, readDashboard, now: () => clock.now, gateway: setup.gateway, mode: setup.gateway ? (setup.mode ?? "TEST") : undefined });
   return { state, store, tx, service, revenue, clock, dashStore, dashCalls, dashReads, readDashboard };
 }

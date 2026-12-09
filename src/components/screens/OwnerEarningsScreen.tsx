@@ -4,8 +4,12 @@ import { CreatorSharesTable } from "@/components/owner/CreatorSharesTable";
 import { MonthPicker } from "@/components/owner/MonthPicker";
 import { PayoutHistory } from "@/components/owner/PayoutHistory";
 import { RevenueForm } from "@/components/owner/RevenueForm";
+import { RevenueLines } from "@/components/owner/RevenueLines";
+import { SourceSwitchButton } from "@/components/owner/SourceSwitchButton";
 import { StatementCard } from "@/components/owner/StatementCard";
-import { formatDay, formatMoney, formatMonth } from "@/lib/earnings/format";
+import { StripeRevenuePanel } from "@/components/owner/StripeRevenuePanel";
+import { formatDateTime, formatDay, formatMoney, formatMonth } from "@/lib/earnings/format";
+import { CLOSE_BLOCKED_STRIPE, NO_STRIPE_SUBSCRIPTIONS_YET } from "@/lib/earnings/messages";
 import { earningsService } from "@/lib/earnings/instance";
 import { ownerEarningsPath } from "@/lib/routes";
 import { requireOwner } from "@/lib/session";
@@ -16,12 +20,12 @@ import { isMonthKey, nextMonth, warsawDayOf } from "@/lib/time/warsaw";
  * creator's share, then close the month and mark each creator as paid. Reads the session and the database, so the page renders it behind
  * Suspense. Anyone who is not an owner gets a not-found page. No learner is ever shown here, only counts and creator names.
  */
-export async function OwnerEarningsScreen({ month }: { month?: string }) {
+export async function OwnerEarningsScreen({ month, linesPage = 1 }: { month?: string; linesPage?: number }) {
   const actor = await requireOwner(ownerEarningsPath());
   const service = earningsService();
   const months = await service.listMonths(actor);
   const chosen = month && isMonthKey(month) ? month : months[0].month;
-  const statement = await service.getStatement(actor, chosen);
+  const [statement, lines] = await Promise.all([service.getStatement(actor, chosen), service.listRevenueLines(actor, chosen, linesPage)]);
   if (!statement) return null;
 
   const options = months.some((m) => m.month === chosen) ? months : [{ month: chosen, status: "open" as const }, ...months];
@@ -45,11 +49,29 @@ export async function OwnerEarningsScreen({ month }: { month?: string }) {
           <StatementCard statement={statement} />
           {statement.final ? (
             <p className="m-0 rounded-lg bg-cream p-space-4 text-body text-ink">
-              Closed on {statement.closedAt ? formatDay(warsawDayOf(statement.closedAt), true) : "—"}. Its numbers are locked. A correction goes in as an adjustment in the open month.
+              Closed on {statement.closedAt ? formatDay(warsawDayOf(statement.closedAt), true) : "—"}. Its numbers are locked
+              {statement.revenue?.source === "GATEWAY" && statement.revenue.fetchedAt ? `, from Stripe as fetched on ${formatDateTime(statement.revenue.fetchedAt)} (Warsaw time)` : ""}. A correction goes in as an adjustment in the open month.
             </p>
           ) : (
             <>
-              <RevenueForm key={`${statement.month}-${statement.revenue?.version ?? 0}`} month={statement.month} revenue={statement.revenue} />
+              {statement.siteMode && (statement.revenue === null || statement.revenue.source === "GATEWAY") && (
+                <StripeRevenuePanel
+                  month={statement.month}
+                  mode={statement.siteMode}
+                  fetchedAt={statement.revenue?.fetchedAt ? formatDateTime(statement.revenue.fetchedAt) : null}
+                  skippedCount={statement.revenue?.skippedCount ?? 0}
+                  leftOutCount={statement.revenue?.leftOutCount ?? 0}
+                  canRefresh={statement.canRefresh}
+                  otherMode={statement.otherModeFigures}
+                />
+              )}
+              {statement.siteMode && statement.revenue === null && !statement.otherModeFigures && statement.noStripeSubscriptionsYet && (
+                <p className="m-0 rounded-lg bg-cream p-space-4 text-body text-ink">{NO_STRIPE_SUBSCRIPTIONS_YET}</p>
+              )}
+              {statement.revenue?.source !== "GATEWAY" && !statement.otherModeFigures && (
+                <RevenueForm key={`${statement.month}-${statement.revenue?.version ?? 0}`} month={statement.month} revenue={statement.revenue} byHandInstead={statement.siteMode !== null && statement.revenue === null} />
+              )}
+              {statement.switchTo && <SourceSwitchButton month={statement.month} monthLabel={monthLabel} to={statement.switchTo} />}
               <AdjustmentForm month={statement.month} />
               {statement.adjustments.length > 0 && (
                 <ul aria-label="Adjustments in this month" className="m-0 flex list-none flex-col gap-space-2 rounded-lg border border-hairline bg-paper p-space-4">
@@ -64,7 +86,13 @@ export async function OwnerEarningsScreen({ month }: { month?: string }) {
                   ))}
                 </ul>
               )}
-              <CloseMonthButton month={statement.month} monthLabel={monthLabel} ended={statement.ended} revenueEntered={statement.revenue !== null} />
+              <CloseMonthButton
+                month={statement.month}
+                monthLabel={monthLabel}
+                ended={statement.ended}
+                revenueEntered={statement.revenue !== null}
+                blockedReason={statement.ended && statement.revenue !== null && !statement.canClose ? CLOSE_BLOCKED_STRIPE : undefined}
+              />
             </>
           )}
         </div>
@@ -80,6 +108,7 @@ export async function OwnerEarningsScreen({ month }: { month?: string }) {
           {statement.final && <PayoutHistory payouts={statement.payouts} names={names} truncated={statement.payoutsTruncated} />}
         </div>
       </div>
+      {lines && <RevenueLines month={statement.month} view={lines} />}
     </div>
   );
 }

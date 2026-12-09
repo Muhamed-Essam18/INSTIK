@@ -1,0 +1,203 @@
+[
+  {
+    "object": "list",
+    "data": [
+      {
+        "id": "inpay_1UhwkIC1POq4CASqbV6KbFM4",
+        "object": "invoice_payment",
+        "amount_paid": 400,
+        "amount_requested": 400,
+        "created": 1796153384,
+        "currency": "eur",
+        "invoice": {
+          "id": "in_1UhwkGC1POq4CASqIQWWCuPi",
+          "object": "invoice",
+          "account_country": "IT",
+          "account_name": "Instik",
+          "account_tax_ids": null,
+          "amount_due": 400,
+          "amount_overpaid": 0,
+          "amount_paid": 400,
+          "amount_remaining": 0,
+          "amount_shipping": 0,
+          "application": null,
+          "attempt_count": 0,
+          "attempted": true,
+          "auto_advance": false,
+          "automatic_tax": {
+            "disabled_reason": null,
+            "enabled": true,
+            "liability": {
+              "type": "self"
+            },
+            "provider": "stripe",
+            "status": "complete"
+          },
+          "automatically_finalizes_at": null,
+          "billing_reason": "subscription_create",
+          "collection_method": "charge_automatically",
+          "created": 1796153384,
+          "currency": "eur",
+          "custom_fields": null,
+          "customer_account": null,
+          "customer_tax_exempt": "none",
+          "default_source": null,
+          "default_tax_rates": [],
+          "description": null,
+          "discounts": [],
+          "due_date": null,
+          "effective_at": 1796153384,
+          "ending_balance": 0,
+          "footer": null,
+          "from_invoice": null,
+          "issuer": {
+            "type": "self"
+          },
+          "last_finalization_error": null,
+          "latest_revision": null,
+          "lines": {
+            "object": "list",
+            "data": [
+              {
+                "id": "il_1UhwkGC1POq4CASqlkTjueTc",
+                "object": "line_item",
+                "amount": 400,
+                "currency": "eur",
+                "description": "1 × Instik Full access (at €4.00 / month)",
+                "discount_amounts": [],
+                "discountable": true,
+                "discounts": [],
+                "invoice": "in_1UhwkGC1POq4CASqIQWWCuPi",
+                "livemode": false,
+                "parent": {
+                  "invoice_item_details": null,
+                  "subscription_item_details": {
+                    "invoice_item": null,
+                    "proration": false,
+                    "proration_details": {
+                      "credited_items": null
+                    },
+                    "subscription": "sub_1UhwkIC1POq4CASqP1qoX92u",
+                    "subscription_item": "si_VjPZh3BmeJEIo2"
+                  },
+                  "type": "subscription_item_details"
+                },
+                "period": {
+                  "end": 1798831784,
+                  "start": 1796153384
+                },
+                "pretax_credit_amounts": [],
+                "pricing": {
+                  "price_details": {
+                    "price": "price_1UhwatC1POq4CASqjupvBKGD",
+                    "product": "prod_VjPPvWj17LTYF2"
+                  },
+                  "type": "price_details",
+                  "unit_amount_decimal": "400"
+                },
+                "quantity": 1,
+                "quantity_decimal": "1",
+                "subtotal": 400,
+                "taxes": [
+                  {
+                    "amount": 0,
+                    "tax_behavior": "inclusive",
+                    "tax_rate_details": {
+                      "tax_rate": "txr_1UhwjMC1POq4CASqzVIaghjI"
+                    },
+                    "taxability_reason": "not_collecting",
+                    "taxable_amount": 0,
+                    "type": "tax_rate_details"
+                  }
+                ]
+              }
+            ],
+            "has_more": false,
+            "total_count": 1,
+            "url": "/v1/invoices/in_1UhwkGC1POq4CASqIQWWCuPi/lines"
+          },
+          "livemode": false,
+          "next_payment_attempt": null,
+          "number": "K72DNHQP-0001",
+          "on_behalf_of": null,
+          "parent": {
+            "quote_details": null,
+            "subscription_details": {
+              "subscription": "sub_1UhwkIC1POq4CASqP1qoX92u"
+            },
+            "type": "subscription_details"
+          },
+          "payment_settings": {
+            "default_mandate": null,
+            "payment_method_options": {
+              "acss_debit": null,
+              "bancontact": null,
+              "billie": null,
+              "blik": null,
+              "card": {
+                "request_three_d_secure": "automatic"
+              },
+              "customer_balance": null,
+              "konbini": null,
+              "payto": null,
+              "pix": null,
+              "sepa_debit": null,
+              "upi": null,
+              "us_bank_account": null
+            },
+            "payment_method_types": null
+          },
+          "period_end": 1796153384,
+          "period_start": 1796153384,
+          "post_payment_credit_notes_amount": 0,
+          "pre_payment_credit_notes_amount": 0,
+          "rendering": null,
+          "shipping_cost": null,
+          "shipping_details": null,
+          "starting_balance": 0,
+          "statement_descriptor": null,
+          "status": "paid",
+          "status_transitions": {
+            "finalized_at": 1796153384,
+            "marked_uncollectible_at": null,
+            "paid_at": 1796153385,
+            "voided_at": null
+          },
+          "subtotal": 400,
+          "subtotal_excluding_tax": 400,
+          "test_clock": null,
+          "total": 400,
+          "total_discount_amounts": [],
+          "total_excluding_tax": 400,
+          "total_pretax_credit_amounts": [],
+          "total_taxes": [
+            {
+              "amount": 0,
+              "tax_behavior": "inclusive",
+              "tax_rate_details": {
+                "tax_rate": "txr_1UhwjMC1POq4CASqzVIaghjI"
+              },
+              "taxability_reason": "not_collecting",
+              "taxable_amount": 0,
+              "type": "tax_rate_details"
+            }
+          ],
+          "webhooks_delivered_at": 1796153384
+        },
+        "is_default": true,
+        "livemode": false,
+        "payment": {
+          "payment_intent": "pi_3UhwkGC1POq4CASq15cdkvin",
+          "type": "payment_intent"
+        },
+        "status": "paid",
+        "status_transitions": {
+          "canceled_at": null,
+          "paid_at": 1796153385
+        }
+      }
+    ],
+    "has_more": false,
+    "url": "/v1/invoice_payments"
+  }
+]

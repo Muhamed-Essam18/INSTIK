@@ -47,7 +47,9 @@ export const thumbnailPreviewPath = (videoId: string, moment: number, version: n
 export const thumbnailFramePath = (videoId: string, moment: number, version: number) =>
   `/api/thumbnails/${videoId}/frame?t=${moment}&v=${version}`;
 export const ownerCreatorPath = (id: string) => `/owner/creators/${id}`;
-export const ownerEarningsPath = (month?: string) => (month ? `/owner/earnings?month=${month}` : "/owner/earnings");
+/** The owner Earnings page, optionally for one month and one page of its Stripe payment list (spec 16). */
+export const ownerEarningsPath = (month?: string, linesPage?: number) =>
+  month ? `/owner/earnings?month=${month}${linesPage && linesPage > 1 ? `&lines=${linesPage}` : ""}` : "/owner/earnings";
 export const ownerAccessPath = () => "/owner/access";
 export const ownerRequestsPath = () => "/owner/requests";
 export const aboutPath = () => "/about";

@@ -7,6 +7,8 @@ export const MAX_CENTS = 1_000_000_000;
 export const MAX_NOTE = 200;
 export const MAX_REFERENCE = 120;
 export const CURRENCY = "EUR";
+/** A month may be refreshed from Stripe at most once in this many seconds (spec 16). */
+export const REFRESH_COOLDOWN_SECONDS = 30;
 
 export { isMonthKey };
 

@@ -11,14 +11,27 @@ const button = "inline-flex min-h-11 items-center justify-center rounded-md bord
  * Closes the month after a calm confirmation that says it locks the numbers. Disabled, with the reason beside it, until the month has ended
  * and its revenue has been entered. Safe to press twice: the second close changes nothing.
  */
-export function CloseMonthButton({ month, monthLabel, ended, revenueEntered }: { month: string; monthLabel: string; ended: boolean; revenueEntered: boolean }) {
+export function CloseMonthButton({
+  month,
+  monthLabel,
+  ended,
+  revenueEntered,
+  blockedReason,
+}: {
+  month: string;
+  monthLabel: string;
+  ended: boolean;
+  revenueEntered: boolean;
+  /** Why closing is blocked beyond "not ended" and "no figures" (spec 16: unresolved Stripe payments, or the other mode). */
+  blockedReason?: string;
+}) {
   const router = useRouter();
   const noteId = useId();
   const [confirming, setConfirming] = useState(false);
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string>();
 
-  const reason = !ended ? "You can close this month once it has ended." : !revenueEntered ? "Enter this month's revenue first." : undefined;
+  const reason = !ended ? "You can close this month once it has ended." : !revenueEntered ? "Enter this month's revenue first." : blockedReason;
 
   async function run() {
     setPending(true);
