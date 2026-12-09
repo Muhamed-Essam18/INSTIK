@@ -12,12 +12,12 @@ Audience: adults studying on their own, English interface. Not for children, exa
 
 ## MVP screens (approved designs)
 
-1. **Landing page**: hero, three pillars (Real people, At your level, Counted), how it works, four roadmap stages, waitlist for other languages, "Is this AI?" answer, final call to action.
+1. **Landing page**: hero, three pillars (Real people, At your level, Counted), how it works, the seven roadmap levels, waitlist for other languages, "Is this AI?" answer, final call to action.
 2. **Onboarding**: choose a language (Egyptian Arabic available; others show "Join the waitlist"), self-pick level (an optional listening check, never forced), choose usual minutes per day, create an account (Google or email magic link).
-3. **Library**: "pick up where you left off", stage and topic filters, search, video cards. The list ends. No infinite scroll.
+3. **Library**: "pick up where you left off", level and topic filters, search, video cards. The list ends. No infinite scroll.
 4. **Video player + interactive transcript**: the video with slow speed and back-5-seconds; transcript synced to playback; toggles for Arabic script, tashkeel, transliteration and English (the choice is remembered); tap a word for its meaning, transliteration and audio; host card; the optional فاهم؟ check (no score); Up next with autoplay OFF by default.
 5. **Done for today**: shown when the learner reaches their usual minutes. Today's minutes, total hours, this week's rhythm, "See your roadmap", and a quiet "I have a bit more time". A calm daily goal bar ("Today · 12 of 20 min", from the same honest watch time, resetting at local midnight, never red) sits in the sidebar Hours card and under the phone top bar for signed-in learners.
-6. **Hours, roadmap and rhythm**: the total hours counter, four stages with the current position, an 8-week rhythm calendar of days watched, add time outside Instik, session settings (minutes per day, reminders off by default, optional sound when an hour is added).
+6. **Hours, roadmap and rhythm**: the total hours counter, seven levels (L1 to L7, each with a name and estimated hours) with the learner's current position, an 8-week rhythm calendar of days watched, add time outside Instik, session settings (minutes per day, reminders off by default, optional sound when an hour is added).
 7. **Host page**: photo, name in Latin and Arabic, short story, topics, videos with this host.
 8. **Pricing**: Free and Full access, monthly or yearly, FAQ. Prices are placeholders until decided.
 
@@ -26,14 +26,14 @@ The MVP started without any admin panel (content as files). That changed in Nove
 ### Creator panel (invite only)
 
 9. **Dashboard**: videos uploaded, in review, approved and with changes requested; this month's counted views, watch hours, unique learners and average completion; views per week; earnings (estimated this month, last month final, next payout); top videos with their فاهم؟ answers; requests from Instik (open requests are written by the owners and shown to every creator).
-10. **Upload a video**: direct upload with progress, title, stage, topic, language, description, an optional thumbnail image (preview, replace, remove) and a pre-submit checklist that includes "My thumbnail, if I add one, shows me or the scene, with no large text." Creators do not write transcripts.
+10. **Upload a video**: direct upload with progress, title, level, topic, language, description, an optional thumbnail image (preview, replace, remove) and a pre-submit checklist that includes "My thumbnail, if I add one, shows me or the scene, with no large text." Creators do not write transcripts.
 11. **My videos**: every video with its status, latest note from Instik and views.
 12. **Video status**: the note from Instik, the full status history, upload a new version, and the thumbnail (what learners see now, add, replace or remove the creator's image, and a "Waiting for review" state when a new image on a live video has not been approved yet).
 
 ### Owner panel (Instik)
 
 13. **Review queue**: oldest first, with counts.
-14. **Review and transcript**: player, review checklist, stage and access (free or full) set by Instik, thumbnail controls (an optional owner image, the moment for the automatic frame, and approve or decline a creator image waiting on a live video), the transcript editor, and Reject / Request changes / Approve and publish. A note is required for reject and changes; approve needs the full checklist.
+14. **Review and transcript**: player, review checklist, level set by Instik (free access follows from the video's place in its level's order), thumbnail controls (an optional owner image, the moment for the automatic frame, and approve or decline a creator image waiting on a live video), the transcript editor, and Reject / Request changes / Approve and publish. A note is required for reject and changes; approve needs the full checklist.
 15. **Creators**: invite by email (one-time link, expires after 7 days), pause and resume, per-creator stats.
 16. **Earnings**: monthly statement from gross revenue to net, the 80/20 split, each creator's share, mark as paid, close the month. Until a payment gateway is chosen, an owner enters each month's revenue (gross, VAT, payment fees, refunds) by hand; a correction to a closed month is entered as an adjustment in the open month and shared 80/20. The owner panel also has a Requests page (content requests for creators) and an Access page (give or remove full access to any account by hand, every change recorded).
 
@@ -50,15 +50,16 @@ The MVP started without any admin panel (content as files). That changed in Nove
 
 ## Learner-facing terms
 
-Hours, Roadmap, Hosts, Up next, Done for today. Stages: Hear it → Follow it → Understand it → Join in. Internal content levels (Superbeginner, Beginner, Intermediate, Advanced) never appear in learner copy. Launch content covers Hear it and Follow it.
+Hours, Roadmap, Hosts, Up next, Done for today. Levels: seven, L1 to L7, each with a name (to be decided with design; L1 to L7 until then) and estimated hours. Every video is labelled with its level. The old four stages and the internal names (Superbeginner, Beginner, Intermediate, Advanced) are retired and never appear in learner copy. Launch content covers the first levels.
 
 ## Content model
 
 - Video files never pass through our server. The browser uploads them directly to Mux using a one-time upload link created by our server; Mux tells us through a verified webhook when the video is ready.
-- The database stores everything about a video except the file: title, slug, language, variety, stage, topic, creator, duration, access (free or full, set by Instik), Mux asset and playback IDs, status, transcript segments and glossary links.
+- The database stores everything about a video except the file: title, slug, language, variety, level, its place in that level's order, topic, creator, duration, Mux asset and playback IDs, status, transcript segments and glossary links.
 - Video status follows one path: Draft → Uploading → Processing → In review → Approved (live). From review it can go to Changes requested (back to the creator) or Rejected. Every change is stored with who, when and the note.
 - Learners only ever see Approved videos.
 - **Thumbnails**: every video always shows one picture, never an empty box. The order is: the creator's image, else the owner's image, else an automatic frame from the video (Mux still frame) at a moment the owner can pick, by default about a quarter of the way in. Uploaded images are 16:9 (1% tolerance), at least 1280×720, JPEG, PNG or WebP, up to 2 MB, checked on their real content, with a preview before saving, and can be replaced or removed (removing falls back to the next choice). The files are stored in Vercel Blob, never in the database; the database stores which image, who added it, when, and the owner's chosen moment. On a live video a creator's new or replaced image waits for an owner to approve it on the owner Thumbnails page (learners keep the current thumbnail; a decline carries a note); removing it applies at once. Locked videos still show their thumbnail (a single still frame only). If an image fails to load, the calm placeholder card shows at the same size. Thumbnail changes are recorded in the video history. Animated previews are not part of the MVP.
+- **Free access is derived, not set.** The first 3 live videos of each level, by that level's video order, are free; all others need full access. The owner controls the order. When a video is reordered, moved to another level, removed or taken off the site, the free set updates automatically. There is no per-video free flag.
 - Full-access videos use Mux signed playback; free videos may be public.
 - Transcripts are written by Instik in the review screen: time-coded segments with Arabic (with tashkeel), transliteration and English, plus word links to a per-language glossary.
 - A creator's profile is their public host page.
@@ -81,6 +82,7 @@ Hours, Roadmap, Hosts, Up next, Done for today. Stages: Hear it → Follow it �
 
 ## Multi-language and Arabic rules
 
+- Level names and hour thresholds are stored per language in the database and editable by the owner (not in `content/languages.json`, which keeps language metadata only). Egyptian Arabic starts at L1 0 h, L2 40 h, L3 120 h, L4 240 h, L5 480 h, L6 800 h, L7 1200 h, always shown as estimates.
 - Every learner-facing record belongs to a language. Progress, level, hours and rhythm are tracked per language.
 - URLs include the language: `/learn/arabic-egyptian/...`.
 - The interface is English and left-to-right. Every target-language block carries its own `dir` and `lang` (for Egyptian Arabic: `dir="rtl"`, `lang="arz"`).
@@ -99,6 +101,6 @@ Hours, Roadmap, Hosts, Up next, Done for today. Stages: Hear it → Follow it �
 
 ## Still to decide (use placeholders until then)
 
-The free/full split; transliteration standard; provisional roadmap hour estimates; video host choice (Mux vs Cloudflare Stream).
+The names of the seven levels; transliteration standard; final roadmap hour estimates; video host choice (Mux vs Cloudflare Stream).
 
 **Decided (December 2026):** payment provider is Stripe. Currency is EUR, tax-inclusive. Full access is €4.00 a month or €40.80 a year (twelve months less 15%), with no intro discount. The one place these are set is `src/lib/billing/plans.ts`.
