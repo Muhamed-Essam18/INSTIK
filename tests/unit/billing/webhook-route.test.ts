@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/billing/store", () => ({ receiveEvent: mocks.receiveEvent, finishEvent: mocks.finishEvent }));
 vi.mock("@/lib/billing/sync", () => ({ applyEvent: mocks.applyEvent }));
 vi.mock("@/lib/billing/deps", () => ({ liveSyncDeps: () => ({}) }));
+vi.mock("@/lib/billing/notify-instance", () => ({ notifyBillingEmail: async () => "skipped" }));
 
 import { POST } from "@/app/api/stripe/webhook/route";
 

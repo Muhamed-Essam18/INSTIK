@@ -17,7 +17,7 @@ const slugs = [
   "my-family", "at-the-cafe", "buying-bread-at-the-bakery", "colours-at-the-market",
   "a-day-at-a-wedding", "a-walk-on-the-corniche", "ramadan-nights", "taking-a-microbus",
 ];
-const stages = ["hear-it", "follow-it", "understand-it"] as const;
+const levels = [1, 3, 5] as const;
 
 function sampleRaw(overrides: { vtt?: string } = {}): RawContent {
   return {
@@ -32,11 +32,10 @@ function sampleRaw(overrides: { vtt?: string } = {}): RawContent {
         title: `Title ${slug}`,
         titleArabic: "عنوان",
         slug,
-        stage: stages[i % 3],
+        level: levels[i % 3],
         topic: "food",
         host: i % 2 === 0 ? "salma" : "omar",
         durationSeconds: 300 + i,
-        access: i % 2 === 0 ? "free" : "full",
         playbackId: `sample-${slug}`,
       },
     })),
@@ -132,7 +131,7 @@ describe("runImport", () => {
       const d = data as Video;
       const stored = m.videos.get(file.replace(/^videos\//, "").replace(/\.json$/, ""))!.video;
       expect(stored).toMatchObject({
-        slug: d.slug, title: d.title, stage: d.stage, topic: d.topic, access: d.access, durationSeconds: d.durationSeconds, host: d.host,
+        slug: d.slug, title: d.title, level: d.level, topic: d.topic, durationSeconds: d.durationSeconds, host: d.host,
       });
     }
   });

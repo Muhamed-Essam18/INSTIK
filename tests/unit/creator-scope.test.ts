@@ -197,7 +197,7 @@ describe("the history and the preview (spec 9)", () => {
     const own = contentDb.state.videos.find((v) => v.slug === "ann-draft")!;
     expect(await getOwnPlayback(creatorA, ids.a[0])).toBeNull();
     own.playbackId = "pb-ann";
-    expect(await getOwnPlayback(creatorA, ids.a[0])).toEqual({ playbackId: "pb-ann", access: "FREE", durationSeconds: 300 });
+    expect(await getOwnPlayback(creatorA, ids.a[0])).toEqual({ playbackId: "pb-ann", access: "FULL", durationSeconds: 300 });
     expect(await getOwnPlayback(creatorB, ids.a[0])).toBeNull();
     own.deletedAt = new Date();
     expect(await getOwnPlayback(creatorA, ids.a[0])).toBeNull();

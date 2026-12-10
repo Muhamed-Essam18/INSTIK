@@ -18,6 +18,7 @@ import { earningsService } from "./instance";
 import { parseEuros, parseSignedEuros } from "./rules";
 import { ownerEarningsPath } from "@/lib/routes";
 import { requireOwner } from "@/lib/session";
+import { checkAndRecord, rateKey, tooManyMessage } from "@/lib/ratelimit";
 
 // The owner's earnings actions. Each one checks the owner role again on the server, validates its input with zod, and never takes
 // an actor, a role, a user id, an amount for a payout or a currency from its input. After a change that creators can see, it expires
@@ -124,6 +125,9 @@ export async function refreshRevenue(input: unknown): Promise<ActionResult<{ cha
   const actor = await requireOwner(ownerEarningsPath());
   const parsed = z.object({ month }).safeParse(input);
   if (!parsed.success) return INPUT_PROBLEM;
+
+  const limit = await checkAndRecord("earnings-refresh", rateKey("user", actor.id));
+  if (!limit.ok) return { ok: false, message: tooManyMessage(limit.retryAfterSeconds) };
 
   const result = await earningsService().refreshRevenue(actor, parsed.data.month);
   if (!result.ok) return { ok: false, message: result.reason === "cooldown" ? refreshCooldown(result.secondsLeft) : refreshRefusal(result.reason) };

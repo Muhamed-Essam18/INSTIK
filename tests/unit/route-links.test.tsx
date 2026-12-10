@@ -10,7 +10,7 @@ import { languages } from "@/lib/languages";
 import Landing from "@/app/(app)/(marketing)/page";
 import About from "@/app/(app)/(marketing)/about/page";
 import Pricing from "@/app/(app)/(marketing)/pricing/page";
-import Privacy from "@/app/(app)/(marketing)/privacy/page";
+import { LegalScreen } from "@/components/screens/LegalScreen";
 import { LibraryScreen } from "@/components/screens/LibraryScreen";
 import { WatchScreen } from "@/components/screens/WatchScreen";
 import { DoneScreen } from "@/components/screens/DoneScreen";
@@ -30,7 +30,7 @@ vi.mock("@/lib/session", () => ({
   requireLearner: async () => ({ id: "u1", email: "a@example.com", name: null, image: null }),
   requireProfile: async (code: string) => ({
     learner: { id: "u1", email: "a@example.com", name: null, image: null },
-    profile: { languageCode: code, stage: "HEAR_IT", minutesPerDay: 20 },
+    profile: { languageCode: code, level: 1, minutesPerDay: 20 },
   }),
 }));
 // The Roadmap and Done pages read hours from the database; here they get a small, plausible view.
@@ -51,12 +51,12 @@ vi.mock("@/lib/hours/queries", () => {
       todaySeconds: 0,
       videosToday: 0,
       languageName: "Egyptian Arabic",
-      stage: "HEAR_IT",
+      level: 1,
       states: [
-        { stage: "HEAR_IT", state: "here" },
-        { stage: "FOLLOW_IT", state: "next" },
-        { stage: "UNDERSTAND_IT", state: "later" },
-        { stage: "JOIN_IN", state: "later" },
+        { level: 1, state: "here" },
+        { level: 3, state: "next" },
+        { level: 5, state: "later" },
+        { level: 6, state: "later" },
       ],
       progress: 0.1,
       moreHours: 29,
@@ -115,13 +115,19 @@ vi.mock("@/components/marketing/StartLink", () => ({
     </a>
   ),
 }));
+// The legal pages read their text from the database (cached); here they show the placeholder text.
+vi.mock("@/lib/legal/read", async () => {
+  const { createLegalService } = await import("@/lib/legal/service");
+  const service = createLegalService({ read: async () => null, write: async () => {} });
+  return { readLegalPage: (kind: Parameters<typeof service.getLegalPage>[0]) => service.getLegalPage(kind) };
+});
 // The user slot reads the session on the server; here it is the signed-out link the header would show.
 vi.mock("@/components/shell/UserSlot", () => ({ UserSlot: () => <a href="/sign-in">Sign in</a> }));
 vi.mock("next/navigation", () => ({ usePathname: () => pathname.value, useRouter: () => ({ push: () => {}, refresh: () => {} }), useSearchParams: () => new URLSearchParams(), notFound: () => { throw new Error("notFound"); } }));
 
 afterEach(cleanup);
 
-const marketingPaths = new Set(["/", "/pricing", "/about", "/privacy"]);
+const marketingPaths = new Set(["/", "/pricing", "/about", "/privacy", "/terms", "/refunds", "/imprint"]);
 const slug = "arabic-egyptian";
 const params = <T extends object>(value: T) => ({ params: Promise.resolve(value) });
 
@@ -135,7 +141,10 @@ const pages: Record<string, () => ReactElement | Promise<ReactElement>> = {
   "/onboarding": () => <div />,
   "/pricing": Pricing,
   "/about": About,
-  "/privacy": Privacy,
+  "/privacy": () => LegalScreen({ kind: "PRIVACY" }),
+  "/terms": () => LegalScreen({ kind: "TERMS" }),
+  "/refunds": () => LegalScreen({ kind: "REFUNDS" }),
+  "/imprint": () => LegalScreen({ kind: "IMPRINT" }),
   "/sign-in": () => <div />,
   [`/learn/${slug}`]: () => LibraryScreen(params({ language: slug })),
   [`/learn/${slug}/done`]: () => DoneScreen(params({ language: slug })),

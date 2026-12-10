@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { getGlossary, getHosts, getTranscript, getTranscriptView, getVideo, getVideos } from "@/lib/content";
-import { stageLabel } from "@/lib/content/taxonomy";
+import { levelName } from "@/lib/levels/rules";
 
 // The content module reads the database; here it reads the stand-in filled from the sample files (all Approved, as after the import).
 vi.mock("@/lib/db", async () => {
@@ -17,7 +17,7 @@ describe("shipped Egyptian Arabic sample content", () => {
   it("builds and has the planned shape", async () => {
     const videos = await getVideos(language);
     expect(videos).toHaveLength(8);
-    const count = (label: string) => videos.filter((v) => stageLabel(v.stage) === label).length;
+    const count = (label: string) => videos.filter((v) => levelName(v.level as 1) === label).length;
     expect([count("Hear it"), count("Follow it"), count("Understand it")]).toEqual([2, 4, 2]);
     expect((await getHosts(language)).map((h) => h.slug)).toEqual(["salma", "omar"]);
     expect((await getGlossary(language)).entries.length).toBeGreaterThan(0);

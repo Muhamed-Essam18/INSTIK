@@ -132,13 +132,13 @@ describe("checklist and classification", () => {
     expect(t.state.videos.get("v1")!.checks).toMatchObject({ audio: false, safe: true });
   });
 
-  it("saves stage and access, accepting only a taxonomy stage and FREE or FULL", async () => {
+  it("saves the level, accepting only 1 to 7 (there is no access setting any more)", async () => {
     const t = fresh();
-    expect(await t.service.setClassification(owner, { videoId: "v1", stage: "follow-it", access: "FREE" })).toEqual({ ok: true });
-    expect(t.state.videos.get("v1")).toMatchObject({ stage: "follow-it", access: "FREE" });
-    expect(await t.service.setClassification(owner, { videoId: "v1", stage: "nonsense", access: "FREE" })).toMatchObject({ ok: false, reason: "invalid" });
-    expect(await t.service.setClassification(owner, { videoId: "v1", stage: "join-in", access: "PAID" })).toMatchObject({ ok: false, reason: "invalid" });
-    expect(t.state.videos.get("v1")).toMatchObject({ stage: "follow-it", access: "FREE" });
+    expect(await t.service.setClassification(owner, { videoId: "v1", level: 3 })).toEqual({ ok: true });
+    expect(t.state.videos.get("v1")).toMatchObject({ level: 3 });
+    expect(await t.service.setClassification(owner, { videoId: "v1", level: 9 })).toMatchObject({ ok: false, reason: "invalid" });
+    expect(await t.service.setClassification(owner, { videoId: "v1", level: 0 })).toMatchObject({ ok: false, reason: "invalid" });
+    expect(t.state.videos.get("v1")).toMatchObject({ level: 3 });
   });
 });
 
@@ -147,7 +147,7 @@ describe("nothing saves unless the video is In review", () => {
     const t = setupReview({ videos: [video({ id: "v1", status })], segments: { v1: [segment({ id: "a", start: 0, end: 2 })] } });
     const refused = { ok: false, reason: "not-in-review" };
     expect(await t.service.setChecklist(owner, { videoId: "v1", key: "audio", checked: true })).toEqual(refused);
-    expect(await t.service.setClassification(owner, { videoId: "v1", stage: "hear-it", access: "FULL" })).toEqual(refused);
+    expect(await t.service.setClassification(owner, { videoId: "v1", level: 1 })).toEqual(refused);
     expect(await t.service.saveSegment(owner, body)).toEqual(refused);
     expect(await t.service.saveSegment(owner, { ...body, segmentId: "a", revision: 0 })).toEqual(refused);
     expect(await t.service.deleteSegment(owner, { videoId: "v1", segmentId: "a", revision: 0 })).toEqual(refused);
@@ -191,7 +191,7 @@ describe("a creator and a learner are refused on every function", () => {
       const calls = [
         t.service.getReview(actor, "v1"),
         t.service.setChecklist(actor, { videoId: "v1", key: "audio", checked: true }),
-        t.service.setClassification(actor, { videoId: "v1", stage: "hear-it", access: "FULL" }),
+        t.service.setClassification(actor, { videoId: "v1", level: 1 }),
         t.service.saveSegment(actor, body),
         t.service.deleteSegment(actor, { videoId: "v1", segmentId: "a", revision: 0 }),
         t.service.previewVtt(actor, { videoId: "v1", text: vtt }),

@@ -4,6 +4,8 @@ import NextAuth from "next-auth";
 import type { DefaultSession } from "next-auth";
 import Google from "next-auth/providers/google";
 import Resend from "next-auth/providers/resend";
+import { buildSignInEmail } from "@/emails/signin";
+import { emailCommon, send } from "@/emails/instance";
 import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 
@@ -16,21 +18,10 @@ declare module "next-auth" {
 const LINK_LIFETIME_SECONDS = 60 * 60; // a sign-in link works once and lasts an hour
 const DAY = 24 * 60 * 60;
 
-/** The sign-in email: short, warm, plain English. */
+/** The sign-in email: the branded template, sent from the production domain (src/emails). */
 async function sendSignInEmail({ identifier, url }: { identifier: string; url: string }) {
-  const { AUTH_RESEND_KEY, EMAIL_FROM } = env();
-  const response = await fetch("https://api.resend.com/emails", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${AUTH_RESEND_KEY}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      from: EMAIL_FROM,
-      to: identifier,
-      subject: "Your Instik sign-in link",
-      text: `Here is your sign-in link:\n\n${url}\n\nIt works once and lasts an hour. If you didn't ask for it, you can ignore this email.\n\nInstik`,
-      html: `<p>Here is your sign-in link:</p><p><a href="${url}">Sign in to Instik</a></p><p>It works once and lasts an hour. If you didn't ask for it, you can ignore this email.</p><p>Instik</p>`,
-    }),
-  });
-  if (!response.ok) throw new Error(`Resend responded ${response.status}`);
+  const { subject, html, text } = buildSignInEmail({ url, lifetimeMinutes: LINK_LIFETIME_SECONDS / 60, ...emailCommon() });
+  await send("signin", { to: identifier, subject, html, text });
 }
 
 // The config is a function so nothing reads the environment or opens a database connection at import time.

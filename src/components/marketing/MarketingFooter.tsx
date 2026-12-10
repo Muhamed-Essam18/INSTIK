@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { defaultLanguage } from "@/lib/languages";
 import { footer } from "@/lib/marketing/copy";
-import { aboutPath, hostsPath, pricingPath, privacyPath } from "@/lib/routes";
+import { LegalLinks } from "@/components/legal/LegalLinks";
+import { aboutPath, hostsPath, pricingPath } from "@/lib/routes";
 import { Wrap } from "./Wrap";
 
 const linkClass = "inline-flex min-h-11 items-center text-slate";
@@ -22,9 +23,7 @@ export function MarketingFooter() {
         <Link href={pricingPath()} className={linkClass}>
           {footer.pricing}
         </Link>
-        <Link href={privacyPath()} className={linkClass}>
-          {footer.privacy}
-        </Link>
+        <LegalLinks linkClass={linkClass} />
       </Wrap>
     </footer>
   );

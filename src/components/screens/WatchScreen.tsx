@@ -13,7 +13,7 @@ import { signPlaybackTokens } from "@/lib/billing/playback";
 import { getFullAccess, requireVideoAccess } from "@/lib/billing/subscription";
 import { getHost, getHosts, getTranscriptView, getVideo } from "@/lib/content";
 import { getUpNextVideos } from "@/lib/content/library";
-import { stageLabel } from "@/lib/content/taxonomy";
+import { levelName } from "@/lib/levels/rules";
 import { getLanguageBySlug } from "@/lib/languages";
 import { formatLength } from "@/lib/player/format";
 import { watchAccess } from "@/lib/learner/profile-rules";
@@ -36,7 +36,7 @@ export async function WatchScreen({ params }: { params: Promise<{ language: stri
 
   const [host, hosts] = await Promise.all([getHost(slug, video.host), getHosts(slug)]);
   if (!host) notFound(); // every video shows its host
-  const stage = stageLabel(video.stage);
+  const stage = levelName(video.level as Parameters<typeof levelName>[0]);
   const languageName = [language.variety, language.name].filter(Boolean).join(" ");
 
   // Access is decided here, on the server, BEFORE the playback id, tokens, transcript, glossary or answers are read,

@@ -14,7 +14,7 @@ import { UploadProgress, type StartResult } from "./UploadProgress";
 
 type Props = {
   videoId: string;
-  details: { title: string; description: string | null; proposedStage: string | null; topic: string | null };
+  details: { title: string; description: string | null; proposedLevel: number | null; topic: string | null };
   /** "New version processing", "New version ready to submit" or "New version didn't finish"; null when none is on the way. */
   pendingLabel: string | null;
   /** The plain reason the last new version failed, if it did. */

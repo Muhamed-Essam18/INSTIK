@@ -4,7 +4,7 @@ import type { RequestRefusal } from "./service";
 
 export function requestRefusal(reason: RequestRefusal): string {
   switch (reason) {
-    case "stage":
+    case "level":
       return "Choose a stage for the request.";
     case "topic":
       return "Choose a topic for the request.";

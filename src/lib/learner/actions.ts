@@ -4,7 +4,8 @@ import { z } from "zod";
 import { languages } from "@/lib/languages";
 import { addLanguagePath, onboardingFinishPath, settingsPath } from "@/lib/routes";
 import { requireLearner } from "@/lib/session";
-import { STAGES, canAddProfile, isValidMinutes } from "./profile-rules";
+import type { LevelNumber } from "@/lib/levels/rules";
+import { canAddProfile, isValidMinutes } from "./profile-rules";
 import { createProfile, listProfiles, updateProfile as saveProfile } from "./profiles";
 
 // Each action parses its input, takes the learner from the session (never from the input), and returns a small
@@ -14,7 +15,7 @@ export type ProfileResult = { ok: true } | { ok: false; code: "invalid" | "unava
 
 const profileInput = z.object({
   languageCode: z.string().min(1).max(20),
-  stage: z.enum(STAGES),
+  level: z.number().int().min(1).max(7).transform((n) => n as LevelNumber),
   minutesPerDay: z.number().refine(isValidMinutes),
 });
 
@@ -57,12 +58,12 @@ export type UpdateResult = { ok: true } | { ok: false; code: "invalid" | "not-fo
 const updateInput = z
   .object({
     languageCode: z.string().min(1).max(20),
-    stage: z.enum(STAGES).optional(),
+    level: z.number().int().min(1).max(7).transform((n) => n as LevelNumber).optional(),
     minutesPerDay: z.number().refine(isValidMinutes).optional(),
   })
-  .refine((v) => v.stage !== undefined || v.minutesPerDay !== undefined);
+  .refine((v) => v.level !== undefined || v.minutesPerDay !== undefined);
 
-/** Changes the stage and/or minutes of one of the signed-in learner's profiles. No other profile is touched. */
+/** Changes the level and/or minutes of one of the signed-in learner's profiles. No other profile is touched. */
 export async function updateProfile(input: unknown): Promise<UpdateResult> {
   const parsed = updateInput.safeParse(input);
   if (!parsed.success) return { ok: false, code: "invalid" };

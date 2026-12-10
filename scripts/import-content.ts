@@ -52,6 +52,14 @@ async function main() {
     });
     console.log(asJson ? JSON.stringify(report, null, 2) : formatReport(report));
     process.exitCode = report.ok ? 0 : 1;
+    // Every available language needs its seven level thresholds in the database (spec 017); set them on /owner/levels.
+    for (const language of languages.filter(isAvailable)) {
+      const count = await client.languageLevel.count({ where: { languageCode: language.code } });
+      if (count !== 7) {
+        console.error(`Language "${language.code}" is available but has ${count} of 7 level thresholds. Add them on /owner/levels.`);
+        process.exitCode = 1;
+      }
+    }
   } finally {
     await client.$disconnect();
   }

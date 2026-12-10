@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useState, type ReactNode } from "react";
+import { CheckoutConsent } from "@/components/legal/ConsentLine";
 import { periodLabel, priceLabel, savingLabel, type Period } from "@/lib/billing/plans";
 import { pricing } from "@/lib/marketing/copy";
 import { PlanCard } from "./PlanCard";
@@ -57,7 +58,12 @@ export function PricingSwitch({ free, fullCta }: { free: ReactNode; fullCta: Rea
               <span>{periodLabel(selected)}</span>
             </>
           }
-          cta={fullCta}
+          cta={
+            <div className="flex flex-col gap-3">
+              {fullCta}
+              <CheckoutConsent />
+            </div>
+          }
         />
       </div>
     </PeriodContext.Provider>

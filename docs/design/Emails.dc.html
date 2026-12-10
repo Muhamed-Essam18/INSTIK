@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Instik — sign-in and billing emails</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#ffffff}
+a{color:#c2412a}a:hover{color:#1b2340}
+button,input,select{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #ffffff; color: #1b2340; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 16px; line-height: 24px; display: flex; flex-direction: column">
+  <main style="width: 100%; max-width: 1300px; box-sizing: border-box; margin: 0 auto; padding: 40px 32px 64px; display: flex; flex-direction: column; gap: 24px">
+    <h1 style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 32px; line-height: 38px">Emails</h1>
+    <div style="display: flex; flex-wrap: wrap; gap: 40px">
+      <article aria-label="Your sign-in link for Instik" style="flex: 1 1 480px; max-width: 600px; display: flex; flex-direction: column; gap: 12px">
+        <div style="font-size: 13px; line-height: 20px; color: #5b6478"><div><strong style="color: #1b2340">From</strong> Instik &lt;hello@instik.online&gt;</div><div><strong style="color: #1b2340">Subject</strong> Your sign-in link for Instik</div><div><strong style="color: #1b2340">Preview</strong> Tap to sign in. The link works once, for 24 hours.</div></div>
+        <div style="background: #fff4e6; padding: 32px 24px; border-radius: 24px">
+          <div style="background: #ffffff; border-radius: 20px; padding: 36px; display: flex; flex-direction: column; gap: 18px">
+            <span style="font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 26px; color: #1b2340">instik</span>
+            <h2 style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 26px; line-height: 32px">Here's your sign-in link</h2>
+            <p style="margin: 0; font-size: 16px; line-height: 25px">Tap the button to sign in to Instik. The link works once and expires in 24 hours.</p>
+            <a href="#" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; height: 52px; padding: 0 24px; border-radius: 14px; background: #ff6a4d; color: #1b2340; text-decoration: none; font-size: 16px; font-weight: 600">Sign in to Instik</a>
+            <p style="margin: 0; font-size: 13px; line-height: 20px; color: #5b6478">Didn't ask for this? You can ignore this email. Nobody can sign in without the link.</p>
+          </div>
+          <p style="margin: 16px 0 0; text-align: center; font-size: 12px; line-height: 18px; color: #5b6478">Instik · [COMPANY ADDRESS] · <a href="Legal.dc.html">Privacy</a></p>
+        </div>
+      </article>
+      <article aria-label="Welcome to full access" style="flex: 1 1 480px; max-width: 600px; display: flex; flex-direction: column; gap: 12px">
+        <div style="font-size: 13px; line-height: 20px; color: #5b6478"><div><strong style="color: #1b2340">From</strong> Instik &lt;hello@instik.online&gt;</div><div><strong style="color: #1b2340">Subject</strong> Welcome to full access</div><div><strong style="color: #1b2340">Preview</strong> Every video at every stage is open now.</div></div>
+        <div style="background: #fff4e6; padding: 32px 24px; border-radius: 24px">
+          <div style="background: #ffffff; border-radius: 20px; padding: 36px; display: flex; flex-direction: column; gap: 18px">
+            <span style="font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 26px; color: #1b2340">instik</span>
+            <h2 style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 26px; line-height: 32px">You have full access</h2>
+            <p style="margin: 0; font-size: 16px; line-height: 25px">Thanks for subscribing. Every video at every stage is open now. Your receipt from Stripe arrives in a separate email.</p>
+            <a href="#" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; height: 52px; padding: 0 24px; border-radius: 14px; background: #ff6a4d; color: #1b2340; text-decoration: none; font-size: 16px; font-weight: 600">Keep watching</a>
+            <p style="margin: 0; font-size: 13px; line-height: 20px; color: #5b6478">Plan: Full access, monthly, [PRICE] incl. VAT. Manage or cancel any time from Settings.</p>
+          </div>
+          <p style="margin: 16px 0 0; text-align: center; font-size: 12px; line-height: 18px; color: #5b6478">Instik · [COMPANY ADDRESS] · <a href="Legal.dc.html">Privacy</a></p>
+        </div>
+      </article>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

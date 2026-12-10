@@ -5,9 +5,9 @@ import type { Profile } from "./profile-rules";
 // Every query here is filtered by the signed-in learner's id, which callers take from the session
 // (`requireLearner`) and never from the client.
 
-const toProfile = (row: { languageCode: string; stage: Profile["stage"]; minutesPerDay: number }): Profile => ({
+const toProfile = (row: { languageCode: string; level: number; minutesPerDay: number }): Profile => ({
   languageCode: row.languageCode,
-  stage: row.stage,
+  level: row.level as Profile["level"],
   minutesPerDay: row.minutesPerDay,
 });
 
@@ -44,7 +44,7 @@ export async function createProfile(userId: string, profile: Profile): Promise<"
 /** Changes only the learner's profile for that language. Returns false when they have none. */
 export async function updateProfile(
   userId: string,
-  change: { languageCode: string; stage?: Profile["stage"]; minutesPerDay?: number },
+  change: { languageCode: string; level?: Profile["level"]; minutesPerDay?: number },
 ): Promise<boolean> {
   const { languageCode, ...fields } = change;
   const result = await db().learnerLanguage.updateMany({ where: { userId, languageCode }, data: fields });

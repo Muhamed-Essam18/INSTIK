@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { SignInForm } from "@/components/onboarding/SignInForm";
 import { PageFallback } from "@/components/screens/PageFallback";
 
-export const metadata: Metadata = { title: "Sign in · Instik" };
+export const metadata: Metadata = { title: "Sign in · Instik", robots: { index: false } };
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 

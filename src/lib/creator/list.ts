@@ -2,7 +2,7 @@
 
 import type { CreatorVideo, StatusHistoryEntry } from "@/lib/content/creator-reads";
 import type { VideoStatusName } from "@/lib/content/status";
-import { stageLabel, stages, type StageSlug } from "@/lib/content/taxonomy";
+import { isLevelNumber, levelName } from "@/lib/levels/rules";
 import { creatorVideoPath } from "@/lib/routes";
 import type { ResolvedThumbnail } from "@/lib/thumbnails/rules";
 import type { ThumbnailEventRecord } from "@/lib/thumbnails/service";
@@ -12,7 +12,8 @@ export type VideoRow = {
   id: string;
   href: string;
   title: string;
-  stage: string | null;
+  /** "Follow it", or null before a level is chosen. */
+  level: string | null;
   display: Display;
   /** The latest note, shortened, or null for a dash. */
   note: string | null;
@@ -22,8 +23,7 @@ export type VideoRow = {
   thumbnail: ResolvedThumbnail;
 };
 
-const stageText = (slug: string | null): string | null =>
-  slug && stages.some((s) => s.slug === slug) ? stageLabel(slug as StageSlug) : null;
+const levelText = (level: number | null): string | null => (isLevelNumber(level) ? levelName(level) : null);
 
 /** "Today", or the day and month ("12 Nov"), in UTC so the server and the browser agree. */
 export function shortDate(date: Date, now: Date): string {
@@ -42,7 +42,7 @@ export function rowsFor(videos: readonly CreatorVideo[], filter: Filter, now: Da
         id: video.id,
         href: creatorVideoPath(video.id),
         title: video.title.trim() || "Untitled video",
-        stage: stageText(video.proposedStage ?? video.stage),
+        level: levelText(video.proposedLevel ?? video.level),
         display,
         note: shortNote(video.latestNote),
         isLive: display.key === "live",
@@ -79,6 +79,8 @@ export function historyLabel(from: VideoStatusName | null, to: VideoStatusName):
       return "Approved and live";
     case "REJECTED":
       return "Rejected";
+    case "REMOVED":
+      return "Taken off the site";
     case "DRAFT":
       return from === null ? "Draft started" : "Back to draft";
   }

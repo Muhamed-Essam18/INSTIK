@@ -28,7 +28,7 @@ const refusal_reasons: Record<ReviewReason, true> = {
   checklist: true,
   "no-transcript": true,
   "not-ready": true,
-  "no-stage": true,
+  "no-level": true,
   "note-required": true,
   "note-too-long": true,
   exists: true,
@@ -44,7 +44,7 @@ export async function setChecklist(input: unknown): Promise<{ ok: true } | Failu
 }
 
 export async function setClassification(input: unknown): Promise<{ ok: true } | Failure> {
-  const parsed = z.object({ videoId: id, stage: z.string().max(40), access: z.string().max(10) }).safeParse(input);
+  const parsed = z.object({ videoId: id, level: z.number().int().min(1).max(7) }).safeParse(input);
   if (!parsed.success) return INPUT_PROBLEM;
   const actor = await requireOwner(ownerPath());
   const result = await reviewService().setClassification(actor, parsed.data);

@@ -1,4 +1,4 @@
-import { stages, type StageSlug } from "@/lib/content/taxonomy";
+import { isLevelNumber, levelName as nameOf } from "@/lib/levels/rules";
 import { REVIEW_ZONE } from "./rules";
 
 // Small display helpers for the owner screens. Pure.
@@ -15,4 +15,4 @@ export const dateTime = (date: Date): string =>
   new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: REVIEW_ZONE }).format(date);
 
 /** The stage as learners read it ("Hear it"), or "—" when there is none. */
-export const stageName = (slug: string | null): string => stages.find((s) => s.slug === (slug as StageSlug))?.label ?? "—";
+export const levelName = (level: number | null): string => (isLevelNumber(level) ? nameOf(level) : "—");

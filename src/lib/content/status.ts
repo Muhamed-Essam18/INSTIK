@@ -8,6 +8,8 @@ export const videoStatuses = [
   "CHANGES_REQUESTED",
   "REJECTED",
   "APPROVED",
+  // Spec 17: taken off the site by an owner (or because its creator was deleted). Never shown; history kept.
+  "REMOVED",
 ] as const;
 
 export type VideoStatusName = (typeof videoStatuses)[number];
@@ -15,7 +17,7 @@ export type VideoStatusName = (typeof videoStatuses)[number];
 /** Who is making a change: the video host's notifications, the video's creator, or an owner. */
 export type ActorKind = "system" | "creator" | "owner";
 
-/** Every move on the path (FR-019). APPROVED and REJECTED have no way out in this spec. */
+/** Every move on the path (FR-019). REJECTED and REMOVED have no way out; a live video can only be taken off the site (spec 17). */
 const path: Record<VideoStatusName, readonly VideoStatusName[]> = {
   DRAFT: ["UPLOADING"],
   UPLOADING: ["PROCESSING", "DRAFT"],
@@ -23,7 +25,8 @@ const path: Record<VideoStatusName, readonly VideoStatusName[]> = {
   IN_REVIEW: ["APPROVED", "CHANGES_REQUESTED", "REJECTED"],
   CHANGES_REQUESTED: ["UPLOADING", "IN_REVIEW"],
   REJECTED: [],
-  APPROVED: [],
+  APPROVED: ["REMOVED"],
+  REMOVED: [],
 };
 
 export const allowedNext = (from: VideoStatusName): readonly VideoStatusName[] => path[from];
@@ -48,6 +51,8 @@ export const movesBy: Record<ActorKind, ReadonlyArray<readonly [VideoStatusName,
     ["IN_REVIEW", "APPROVED"],
     ["IN_REVIEW", "CHANGES_REQUESTED"],
     ["IN_REVIEW", "REJECTED"],
+    // Take a live video off the site (spec 17: owners have full control over content).
+    ["APPROVED", "REMOVED"],
   ],
 };
 

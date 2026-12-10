@@ -19,8 +19,7 @@ export function ReviewWorkspace({
   videoId,
   player,
   checks: initialChecks,
-  stage,
-  access,
+  level,
   segments,
   entries,
   lang,
@@ -33,8 +32,7 @@ export function ReviewWorkspace({
   videoId: string;
   player: ReactNode;
   checks: Checks;
-  stage: string;
-  access: "FREE" | "FULL";
+  level: number;
   segments: readonly SegmentView[];
   entries: Record<string, GlossaryRow>;
   lang: string;
@@ -54,7 +52,7 @@ export function ReviewWorkspace({
         <div className="flex flex-col gap-space-6">
           {player}
           <ReviewChecklist videoId={videoId} checks={checks} onChange={setChecks} readOnly={readOnly} />
-          <FinalClassification videoId={videoId} initialStage={stage} initialAccess={access} readOnly={readOnly} />
+          <FinalClassification videoId={videoId} initialLevel={level} readOnly={readOnly} />
         </div>
         <TranscriptEditor
           videoId={videoId}

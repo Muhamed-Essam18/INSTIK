@@ -1,4 +1,6 @@
+import { accessForVideo } from "@/lib/access/store";
 import { getVideoForFrame } from "@/lib/content";
+
 import { frameUrl } from "@/lib/thumbnails/frame-url";
 import { checkMoment } from "@/lib/thumbnails/rules";
 
@@ -19,7 +21,7 @@ export async function GET(request: Request, ctx: RouteContext<"/api/thumbnails/[
   const moment = video.durationSeconds !== null && checkMoment(asked, video.durationSeconds).ok ? asked : video.thumbnailMoment;
   const location = frameUrl({
     playbackId: video.playbackId,
-    access: video.access === "FREE" ? "free" : "full",
+    access: await accessForVideo(video.languageCode, video.id),
     durationSeconds: video.durationSeconds,
     thumbnailMoment: moment,
   });

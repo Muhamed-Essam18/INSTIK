@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Instik — settings, your data</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#fff4e6}
+a{color:#c2412a}a:hover{color:#1b2340}
+button,input,select{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #fff4e6; color: #1b2340; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 16px; line-height: 24px; display: flex; flex-direction: column">
+<div style="display: flex; flex-wrap: wrap; flex-grow: 1">
+<nav aria-label="Main" style="flex: 1 1 256px; max-width: 256px; box-sizing: border-box; padding: 24px 16px; background: #ffffff; border-right: 1px solid #1b23401f; display: flex; flex-direction: column; gap: 6px">
+<a href="#" style="padding: 4px 14px 24px; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 30px; color: #1b2340; text-decoration: none">instik</a>
+<a href="#" style="display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px; border-radius: 14px; text-decoration: none; font-size: 15px; font-weight: 600; color: #5b6478"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="3"></rect><path d="M10 8.5v5l4-2.5z" fill="currentColor"></path><path d="M7 21h10"></path></svg>Library</a><a href="#" style="display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px; border-radius: 14px; text-decoration: none; font-size: 15px; font-weight: 600; color: #5b6478"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20c4 0 4-6 8-6s4-6 8-6"></path><circle cx="4" cy="20" r="1.6" fill="currentColor"></circle><path d="M20 4v6M20 4l3 1.5L20 7"></path></svg>Roadmap</a><a href="#" style="display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px; border-radius: 14px; text-decoration: none; font-size: 15px; font-weight: 600; color: #5b6478"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="9" r="3.2"></circle><path d="M3.5 19c1-3.2 3-4.8 5.5-4.8s4.5 1.6 5.5 4.8"></path><circle cx="17" cy="8" r="2.4"></circle><path d="M16.5 13.2c2.2.1 3.6 1.5 4.3 4"></path></svg>Hosts</a><a href="#" style="display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px; border-radius: 14px; text-decoration: none; font-size: 15px; font-weight: 600; color: #5b6478"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4"></path><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1 2V16h5.2v-.2c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"></path></svg>How it works</a><a href="#" style="display: flex; align-items: center; gap: 14px; height: 48px; padding: 0 14px; border-radius: 14px; text-decoration: none; font-size: 15px; font-weight: 600; color: #5b6478"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12.5V4.5a1 1 0 0 1 1-1h8l8 8-9 9z"></path><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"></circle></svg>Pricing</a>
+<div style="flex-grow: 1"></div>
+<a href="#" style="display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 20px; background: #fff4e6; color: #1b2340; text-decoration: none">
+<span style="display: flex; align-items: center; gap: 10px"><svg width="32" height="32" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="11" fill="none" stroke="#ffe1d6" stroke-width="4"></circle><circle cx="14" cy="14" r="11" fill="none" stroke="#ff6a4d" stroke-width="4" stroke-linecap="round" stroke-dasharray="46 69" transform="rotate(-90 14 14)"></circle></svg><span style="display: flex; flex-direction: column; line-height: 18px"><span style="font-size: 12px; color: #5b6478; font-weight: 500">Hours</span><span style="font-size: 16px; font-weight: 700">150h</span></span></span><div style="display: flex; flex-direction: column; gap: 6px"><div style="display: flex; justify-content: space-between; font-size: 13px"><span style="font-weight: 600">Today</span><span style="color: #5b6478">12 of 20 min</span></div><div style="height: 8px; border-radius: 999px; background: #ffe1d6"><div style="width: 60%; height: 8px; border-radius: 999px; background: #ff6a4d"></div></div></div></a>
+<button aria-current="page" style="display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 8px; border: none; border-radius: 14px; background: #ffe1d6; text-align: left; cursor: pointer"><span aria-hidden="true" style="width: 40px; height: 40px; border-radius: 999px; flex-shrink: 0; background: linear-gradient(135deg,#ffc83d,#ff6a4d); display: flex; align-items: center; justify-content: center; color: #1b2340; font-size: 12px; font-weight: 600">photo</span><span style="display: flex; flex-direction: column; line-height: 18px; min-width: 0"><span style="font-size: 15px; font-weight: 600; color: #1b2340">Mohamed</span><span style="font-size: 13px; color: #5b6478">Account</span></span></button>
+</nav>
+<main style="flex: 999 1 560px; min-width: 0; padding: 40px 48px 64px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px; max-width: 960px">
+  <h1 style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 40px; line-height: 46px">Settings</h1>
+  <section aria-labelledby="acct-h" style="padding: 28px; border-radius: 24px; background: #ffffff; display: flex; flex-direction: column; gap: 14px">
+    <h2 id="acct-h" style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 22px; line-height: 28px">Account</h2>
+    <div style="display: flex; flex-wrap: wrap; gap: 8px 32px; font-size: 15px"><span><span style="color: #5b6478">Name</span> Mohamed</span><span><span style="color: #5b6478">Email</span> mohamed@example.com</span><span><span style="color: #5b6478">Signed in with</span> Google</span></div>
+  </section>
+  <section aria-labelledby="sub-h" style="padding: 28px; border-radius: 24px; background: #ffffff; display: flex; flex-direction: column; gap: 14px">
+    <h2 id="sub-h" style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 22px; line-height: 28px">Subscription</h2>
+    <p style="margin: 0; font-size: 15px">Full access, monthly. Renews on 2 January 2027.</p>
+    <a href="#" style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; height: 52px; padding: 0 24px; border-radius: 14px; border: 1px solid #1b2340; background: #ffffff; color: #1b2340; text-decoration: none; font-size: 16px; font-weight: 600; height: 44px; font-size: 15px">Manage subscription</a>
+  </section>
+  <section aria-labelledby="data-h" style="display: flex; flex-direction: column; gap: 16px">
+    <h2 id="data-h" style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 26px; line-height: 32px">Your data</h2>
+    <div style="padding: 28px; border-radius: 24px; background: #ffffff; display: flex; flex-direction: column; gap: 14px">
+      <h3 style="margin: 0; font-size: 18px; font-weight: 700">Download your data</h3>
+      <p style="margin: 0; font-size: 15px; line-height: 23px; color: #5b6478">One file with your account, hours, rhythm, saved words, settings and subscription details. It's ready in a few seconds.</p>
+      <button style="align-self: flex-start; display: inline-flex; align-items: center; justify-content: center; height: 52px; padding: 0 24px; border-radius: 14px; border: 1px solid #1b2340; background: #ffffff; color: #1b2340; text-decoration: none; font-size: 16px; font-weight: 600; height: 44px; font-size: 15px; cursor: pointer">Download my data (.json)</button>
+    </div>
+    <sc-if value="{{ learner }}" hint-placeholder-val="{{ true }}">
+    <div style="padding: 28px; border-radius: 24px; background: #ffffff; display: flex; flex-direction: column; gap: 14px">
+      <h3 style="margin: 0; font-size: 18px; font-weight: 700">Delete your account</h3>
+      <ul style="margin: 0; padding-left: 20px; font-size: 15px; line-height: 23px; color: #1b2340; display: flex; flex-direction: column; gap: 4px">
+        <li>Your subscription is cancelled first, so you won't be charged again.</li>
+        <li>Your account, hours, rhythm and saved words are removed.</li>
+        <li>Invoices stay with our payment provider, Stripe, because the law requires it. They are no longer linked to an Instik account.</li>
+        <li>This can't be undone.</li>
+      </ul>
+      <button onClick="{{ open }}" style="align-self: flex-start; height: 44px; padding: 0 20px; border-radius: 14px; border: 1px solid #b3261e; background: #ffffff; color: #b3261e; font-size: 15px; font-weight: 600; cursor: pointer">Delete my account…</button>
+    </div>
+    </sc-if>
+    <sc-if value="{{ creator }}" hint-placeholder-val="{{ false }}">
+    <div style="padding: 28px; border-radius: 24px; background: #ffffff; display: flex; flex-direction: column; gap: 14px">
+      <h3 style="margin: 0; font-size: 18px; font-weight: 700">Close your creator account</h3>
+      <p style="margin: 0; font-size: 15px; line-height: 23px; color: #5b6478">Creator accounts are closed by Instik, so your videos, earnings and payouts are settled properly. Write to us at <a href="#">[CONTACT EMAIL]</a> and we'll take care of it.</p>
+    </div>
+    </sc-if>
+  </section>
+  <sc-if value="{{ dialog }}" hint-placeholder-val="{{ false }}">
+    <div role="dialog" aria-modal="true" aria-labelledby="del-h" style="padding: 32px; border-radius: 24px; background: #ffffff; border: 2px solid #1b2340; box-shadow: 0 12px 40px #1b234033; display: flex; flex-direction: column; gap: 16px; max-width: 520px">
+      <h2 id="del-h" style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 26px; line-height: 32px">Delete your account?</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 23px">Your subscription is cancelled now and everything listed above is removed. You can download your data first.</p>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 600">Type DELETE to confirm<input value="{{ typed }}" onInput="{{ type }}" autocomplete="off" style="height: 48px; padding: 0 14px; border-radius: 14px; border: 1px solid #5b6478; font-size: 16px; color: #1b2340; background: #ffffff"></label>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px">
+        <button disabled="{{ locked }}" style="{{ delStyle }}">Delete my account</button>
+        <button onClick="{{ close }}" style="height: 48px; padding: 0 20px; border-radius: 14px; border: 1px solid #5b6478; background: #ffffff; color: #1b2340; font-size: 15px; font-weight: 600; cursor: pointer">Keep my account</button>
+      </div>
+    </div>
+  </sc-if>
+</main>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"creator":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { dialog: true, typed: '' };
+  }
+  renderVals() {
+    const s = this.state;
+    const creator = this.props.creator ?? false;
+    const ok = s.typed.trim() === 'DELETE';
+    return {
+      creator,
+      learner: !creator,
+      dialog: s.dialog && !creator,
+      typed: s.typed,
+      locked: !ok,
+      delStyle: 'height: 48px; padding: 0 20px; border-radius: 14px; border: none; font-size: 15px; font-weight: 600; ' + (ok ? 'background: #b3261e; color: #ffffff; cursor: pointer' : 'background: #1b23401f; color: #5b6478; cursor: not-allowed'),
+      open: () => this.setState({ dialog: true }),
+      close: () => this.setState({ dialog: false, typed: '' }),
+      type: (e) => this.setState({ typed: e.target.value })
+    };
+  }
+}
+</script>
+</body>
+</html>

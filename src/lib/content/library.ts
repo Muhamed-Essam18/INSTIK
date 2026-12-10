@@ -4,7 +4,7 @@ import type { PublicHost } from "./mappers";
 import type { LibraryVideo } from "./search";
 import type { LearnerVideo } from "./mappers";
 import { getUpNext } from "./upnext";
-import { stageLabel } from "./taxonomy";
+import { levelName, type LevelNumber } from "@/lib/levels/rules";
 
 /** Whole minutes, rounded down, at least 1 (8:40 shows as 8 min). */
 export const minutesOf = (durationSeconds: number): number => Math.max(1, Math.floor(durationSeconds / 60));
@@ -19,8 +19,8 @@ export function toLibraryVideos(videos: readonly LearnerVideo[], hosts: readonly
       {
         slug: video.slug,
         title: video.title,
-        stage: video.stage,
-        stageLabel: stageLabel(video.stage),
+        level: video.level as LevelNumber,
+        levelName: levelName(video.level as LevelNumber),
         topic: video.topic,
         minutes: minutesOf(video.durationSeconds),
         hostName: host.name,
@@ -39,7 +39,7 @@ export async function getLibraryVideos(language: string): Promise<LibraryVideo[]
   return toLibraryVideos(videos, hosts);
 }
 
-/** Up next for the player page: up to three other videos at the same stage. */
+/** Up next for the player page: up to three other videos at the same level. */
 export async function getUpNextVideos(language: string, videoSlug: string): Promise<LibraryVideo[]> {
   return getUpNext(await getLibraryVideos(language), videoSlug);
 }

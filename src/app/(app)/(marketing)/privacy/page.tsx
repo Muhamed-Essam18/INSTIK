@@ -1,25 +1,16 @@
 import type { Metadata } from "next";
-import { Prose, ProseSection } from "@/components/marketing/Prose";
-import { privacy } from "@/lib/marketing/copy";
+import { Suspense } from "react";
+import { PageFallback } from "@/components/screens/PageFallback";
+import { LegalScreen } from "@/components/screens/LegalScreen";
+import { LEGAL_DESCRIPTIONS, LEGAL_TITLES } from "@/lib/legal/placeholders";
+import { pageMeta } from "@/lib/seo/meta";
 
-export const metadata: Metadata = {
-  title: "Privacy · Instik",
-  description: privacy.description,
-  alternates: { canonical: "/privacy" },
-};
+export const metadata: Metadata = pageMeta({ title: `${LEGAL_TITLES.PRIVACY} · Instik`, description: LEGAL_DESCRIPTIONS.PRIVACY, path: "/privacy" });
 
-export default function PrivacyPage() {
+export default function Page() {
   return (
-    <Prose title={privacy.title}>
-      <p className="text-[17px] leading-[27px]">{privacy.intro}</p>
-      <ProseSection title={privacy.listTitle}>
-        <ul className="flex list-disc flex-col gap-2 pl-6">
-          {privacy.items.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
-        <p>{privacy.closing}</p>
-      </ProseSection>
-    </Prose>
+    <Suspense fallback={<PageFallback />}>
+      <LegalScreen kind="PRIVACY" />
+    </Suspense>
   );
 }

@@ -17,6 +17,20 @@ These files are the approved designs from the Instik — MVP screens canvas, one
 
 Sample content (host names, video titles, Arabic lines) and bracketed placeholders ([PRICE], [~X hours]) are not final.
 
+## Production readiness screens (added December 2026, spec 017)
+
+| File | Screen |
+| --- | --- |
+| VideoPreview.dc.html | Public video preview page (`/videos/<language>/<slug>`), "Sign in to watch" |
+| SignIn.dc.html | Sign in, with the consent line linking Terms and Privacy |
+| Legal.dc.html | Legal pages template: Privacy, Terms, Refunds, Imprint, placeholder notice, cookie list |
+| SettingsData.dc.html | Settings "Your data": download, delete with typed confirmation |
+| NotFound.dc.html | Not-found page |
+| ErrorPage.dc.html | Error and global-error page |
+| Emails.dc.html | Branded emails: sign-in and billing |
+
+Updated for the seven levels (Hear it, Catch it, Follow it, Get it, Understand it, Join in, Live it) and the footer/consent links: Progress, Library, Onboarding, Pricing, CreatorUpload, CreatorVideos, NavDesktop.
+
 ## Creator and owner panels (added November 2026)
 
 | File | Screen |
@@ -47,7 +61,18 @@ Learner and creator screens always need an approved design first.
 | Thumbnail section on the review page: the current thumbnail, an optional owner image (preview, replace, remove) and the moment for the automatic frame with a frame preview | `/owner/review/[id]` | 13 | Added to the approved `OwnerReview.dc.html` screen; no design yet for the section |
 | Stripe revenue on the Earnings page: source label (From Stripe / Entered by hand), test-mode notice, last fetched time and Refresh, the payment list (50 a page), switch source with a confirmation, skipped-payment notes, Test mode marker on closed months | `/owner/earnings` | 16 | Added to the approved `OwnerEarnings.dc.html` statement; no design yet for these controls |
 
+| Health: a table of Stripe (and its mode), the Stripe webhook, Mux, the Mux webhook, email (Resend), database and image storage, each with plain status words, details and the last event ("never" when none); no secrets | `/owner/health` | 17 | No design needed (owner utility); built from the owner components |
+| Legal pages editor: one card per page (Privacy, Terms, Refunds, Imprint) with a text box, a Preview toggle, the lawyer-approved tick and who saved last | `/owner/legal` | 17 | No design needed (owner utility) |
+| Stages: the seven hour thresholds per language (stage 1 fixed at 0), with the last change by whom and when | `/owner/levels` | 17 | No design needed (owner utility) |
+| Video order: for each stage the live videos in order with Up and Down buttons, the first three marked Free, Save order, and a two-step "Take off the site" | `/owner/videos/order` | 17 | No design needed (owner utility) |
+| Accounts: search by email or name; one account page with Download their data, Pause or Resume (creators) and Delete (warnings listed, typed word) | `/owner/accounts`, `/owner/accounts/[id]` | 17 | No design needed (owner utility) |
+| Stage control in review: the stage menu replaces the old Stage and Access pair; there is no free or full control any more | `/owner/review/[id]` | 17 | Changed in the approved `OwnerReview.dc.html` screen |
+
 These could be added to the design files when the canvas is next updated.
+
+## Production readiness screens built (spec 017)
+
+Built to the designs above: public video preview (`/videos/<language>/<slug>`), legal pages, Settings "Your data", not-found and error pages, sign-in consent line, pricing consent line, branded emails, the seven-stage Roadmap, the library stage menu and "Free" marker, onboarding with five answers, and the creator upload and videos tables. The stage word follows the designs ("stage 3 of 7"), while `docs/product.md` and the constitution call the same thing levels (L1 to L7).
 
 ## Design changes after approval
 

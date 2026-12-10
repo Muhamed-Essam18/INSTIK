@@ -25,7 +25,7 @@ function Registrar({ media }: { media: FakeMedia }) {
 }
 
 let media: FakeMedia;
-const ok = (totalSeconds = 100) => ({ ok: true, accepted: 15, totalSeconds, todaySeconds: 0, today: "2026-11-27", stage: "HEAR_IT", chime: false });
+const ok = (totalSeconds = 100) => ({ ok: true, accepted: 15, totalSeconds, todaySeconds: 0, today: "2026-11-27", level: 1, chime: false });
 
 function setup() {
   media = new FakeMedia();

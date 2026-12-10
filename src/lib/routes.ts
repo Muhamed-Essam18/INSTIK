@@ -52,8 +52,18 @@ export const ownerEarningsPath = (month?: string, linesPage?: number) =>
   month ? `/owner/earnings?month=${month}${linesPage && linesPage > 1 ? `&lines=${linesPage}` : ""}` : "/owner/earnings";
 export const ownerAccessPath = () => "/owner/access";
 export const ownerRequestsPath = () => "/owner/requests";
+export const ownerLevelsPath = () => "/owner/levels";
+export const ownerVideoOrderPath = () => "/owner/videos/order";
+export const ownerHealthPath = () => "/owner/health";
+export const ownerLegalPath = () => "/owner/legal";
+export const ownerAccountsPath = (query?: string) => (query ? `/owner/accounts?q=${encodeURIComponent(query)}` : "/owner/accounts");
+export const ownerAccountPath = (id: string) => `/owner/accounts/${id}`;
 export const aboutPath = () => "/about";
 export const privacyPath = () => "/privacy";
+export const termsPath = () => "/terms";
+export const refundsPath = () => "/refunds";
+export const imprintPath = () => "/imprint";
+export const legalPath = (slug: string) => `/${slug}`;
 export const howItWorksPath = () => "/#how-it-works";
 /** The waitlist on the landing page, with a language preselected when `code` is given. */
 export const waitlistPath = (code?: string) => (code ? `/?language=${encodeURIComponent(code)}#waitlist` : "/#waitlist");
@@ -63,6 +73,8 @@ export const watchVideoPath = (slug: string, video: string) => `/learn/${slug}/w
 export const donePath = (slug: string) => `/learn/${slug}/done`;
 export const roadmapPath = (slug: string) => `/learn/${slug}/roadmap`;
 export const hostsPath = (slug: string) => `/learn/${slug}/hosts`;
+/** The public preview of a live video: crawlable, no playback. Watching is `watchVideoPath`, which needs an account. */
+export const previewPath = (slug: string, video: string) => `/videos/${slug}/${video}`;
 export const hostPath = (slug: string, host: string) => `/learn/${slug}/hosts/${host}`;
 
 export const screens: readonly Screen[] = [

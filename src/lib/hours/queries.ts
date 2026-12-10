@@ -2,10 +2,9 @@ import "server-only";
 import { db } from "@/lib/db";
 import { getVideos } from "@/lib/content";
 import { getLanguageByCode } from "@/lib/languages";
-import type { Stage } from "@/lib/learner/profile-rules";
+import { hoursToNext, levelProgress, levelStates, nextLevel, type LevelNumber, type Thresholds } from "@/lib/levels/rules";
 import { isValidTimeZone, mondayOf, todayIn } from "./days";
 import { buildRhythm, parseRange, weekStrip, type RangeId, type Rhythm, type StripDay } from "./rhythm";
-import { moreHours, nextStage, stageProgress, stageStates } from "./stages";
 import { hoursOf, todaySeconds, totalSeconds, videosToday } from "./totals";
 
 // Reads learner hours. Every query filters by the learner's id; nothing here trusts the client.
@@ -119,11 +118,13 @@ export async function getRhythmSource(userId: string, languageCode: string, from
 
 export type RoadmapView = LanguageHours & {
   languageName: string;
-  stage: Stage;
-  states: ReturnType<typeof stageStates>;
+  level: LevelNumber;
+  states: ReturnType<typeof levelStates>;
+  /** Hour thresholds L1 to L7 (estimates, from the database), or null when the language has none. */
+  thresholds: Thresholds | null;
   progress: number;
   moreHours: number | null;
-  nextStage: Stage | undefined;
+  nextLevel: LevelNumber | undefined;
   hasEstimates: boolean;
   rhythm: Rhythm;
   /** The learner's saved range for the rhythm calendar (3 months until they choose). */
@@ -137,14 +138,15 @@ export type RoadmapView = LanguageHours & {
 /**
  * Everything the Roadmap shows for one language, computed here from rows; the screen only draws it.
  * Four queries in all: the learner (zone and settings), the profile, the counted time per day and video, and the
- * added entries. Totals, today, the rhythm and the stage all come from those rows.
+ * added entries. Totals, today, the rhythm and the level all come from those rows.
  */
 export async function getRoadmapView(userId: string, languageCode: string, nowMs = Date.now()): Promise<RoadmapView | null> {
   const language = getLanguageByCode(languageCode);
   if (!language) return null;
-  const [user, profile, watchedRows, manualRows] = await Promise.all([
+  const [user, profile, levelRows, watchedRows, manualRows] = await Promise.all([
     db().user.findUnique({ where: { id: userId }, select: { timeZone: true, remindersOn: true, hourSound: true, rhythmRange: true } }),
-    db().learnerLanguage.findUnique({ where: { userId_languageCode: { userId, languageCode } }, select: { stage: true, minutesPerDay: true } }),
+    db().learnerLanguage.findUnique({ where: { userId_languageCode: { userId, languageCode } }, select: { level: true, minutesPerDay: true } }),
+    db().languageLevel.findMany({ where: { languageCode }, orderBy: { level: "asc" }, select: { minHours: true } }),
     db().watchSession.groupBy({ by: ["day", "videoSlug"], where: { userId, languageCode }, _sum: { seconds: true } }),
     db().manualTime.findMany({
       where: { userId, languageCode },
@@ -161,7 +163,8 @@ export async function getRoadmapView(userId: string, languageCode: string, nowMs
   const addedMinutes = manualRows.reduce((n, m) => n + m.minutes, 0);
   const totalSecondsNow = totalSeconds(watchedSeconds, addedMinutes);
   const totalHours = hoursOf(totalSecondsNow);
-  const estimates = language.roadmap;
+  const thresholds: Thresholds | null = levelRows.length === 7 ? levelRows.map((r) => r.minHours) : null;
+  const level = profile.level as LevelNumber;
 
   const watchedByDay: Record<string, number> = {};
   for (const r of rows) watchedByDay[r.day] = (watchedByDay[r.day] ?? 0) + r.seconds;
@@ -177,12 +180,13 @@ export async function getRoadmapView(userId: string, languageCode: string, nowMs
     todaySeconds: todaySeconds(rows, today),
     videosToday: videosToday(rows, today),
     languageName: [language.variety, language.name].filter(Boolean).join(" "),
-    stage: profile.stage,
-    states: stageStates(profile.stage),
-    progress: stageProgress(profile.stage, totalHours, estimates),
-    moreHours: moreHours(profile.stage, totalHours, estimates),
-    nextStage: nextStage(profile.stage),
-    hasEstimates: estimates !== undefined,
+    level,
+    states: levelStates(level),
+    thresholds,
+    progress: thresholds ? levelProgress(level, totalHours, thresholds) : 0,
+    moreHours: thresholds ? hoursToNext(level, totalHours, thresholds) : null,
+    nextLevel: nextLevel(level),
+    hasEstimates: thresholds !== null,
     rhythm: buildRhythm({ today, secondsByDay: watchedByDay, addedMinutesByDay }),
     rhythmRange: parseRange(user?.rhythmRange),
     entries: manualRows.slice(0, 50).map((e) => ({ id: e.id, day: dateToDay(e.day), minutes: e.minutes })),

@@ -11,6 +11,7 @@ const tone: Record<DisplayKey, string> = {
   "changes-requested": "bg-coral-tint text-ink",
   rejected: "bg-hairline text-ink",
   live: "bg-teal text-ink",
+  removed: "bg-hairline text-ink",
 };
 
 export function StatusBadge({ display }: { display: Display }) {

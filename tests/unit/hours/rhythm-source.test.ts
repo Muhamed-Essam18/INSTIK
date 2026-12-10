@@ -24,7 +24,8 @@ const sumBy = <T extends Row>(rows: T[], where: { userId: string; languageCode?:
 vi.mock("@/lib/db", () => ({
   db: () => ({
     user: { findUnique: async () => ({ ...state.user, remindersOn: false, hourSound: false }) },
-    learnerLanguage: { findUnique: async () => ({ stage: "FOLLOW_IT", minutesPerDay: 20 }) },
+    learnerLanguage: { findUnique: async () => ({ level: 3, minutesPerDay: 20 }) },
+    languageLevel: { findMany: async () => [{ minHours: 0 }, { minHours: 40 }, { minHours: 120 }, { minHours: 240 }, { minHours: 480 }, { minHours: 800 }, { minHours: 1200 }] },
     watchSession: {
       groupBy: async ({ where, by }: { where: { userId: string; languageCode?: string; day?: { gte: Date } }; by: string[] }) => {
         if (by.includes("videoSlug")) {

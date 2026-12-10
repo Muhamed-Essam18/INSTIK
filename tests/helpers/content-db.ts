@@ -27,16 +27,16 @@ export type FakeVideo = {
   slug: string;
   title: string;
   titleArabic: string | null;
-  stage: string | null;
+  level: number | null;
   topic: string | null;
   hostId: string;
   durationSeconds: number | null;
-  access: "FREE" | "FULL";
+  levelOrder: number;
   playbackId: string | null;
   status: string;
   sample: boolean;
   // Creator upload columns (spec 9). Imported videos have none of them set.
-  proposedStage: string | null;
+  proposedLevel: number | null;
   description: string | null;
   muxUploadId: string | null;
   muxAssetId: string | null;
@@ -90,7 +90,7 @@ export type FakeGlossary = {
 
 /** The creator upload columns of a video that has never been through the creator panel. */
 const blankCreatorColumns = {
-  proposedStage: null,
+  proposedLevel: null,
   description: null,
   muxUploadId: null,
   muxAssetId: null,
@@ -148,11 +148,11 @@ function build() {
         slug: v.slug,
         title: v.title,
         titleArabic: v.titleArabic ?? null,
-        stage: v.stage,
+        level: v.level,
+        levelOrder: videos.filter((x) => x.languageCode === language.code && x.level === v.level).length,
         topic: v.topic,
         hostId: `host-${language.code}-${v.host}`,
         durationSeconds: v.durationSeconds,
-        access: v.access === "free" ? "FREE" : "FULL",
         playbackId: v.playbackId ?? null,
         status: "APPROVED",
         sample: v.sample ?? false,
@@ -189,6 +189,7 @@ export function createContentDb() {
         const k = value as { languageCode: string; slug: string };
         return row.languageCode === k.languageCode && row.slug === k.slug;
       }
+      if (value !== null && typeof value === "object" && "not" in (value as object)) return row[key] !== (value as { not: unknown }).not;
       return row[key] === value;
     });
   }
@@ -307,11 +308,11 @@ export function createContentDb() {
         id: `video-${video.languageCode}-${video.slug}`,
         title: video.slug,
         titleArabic: null,
-        stage: "hear-it",
+        level: 1,
         topic: "food",
         durationSeconds: 300,
-        access: "FREE",
         playbackId: null,
+        levelOrder: 0,
         status: "DRAFT",
         sample: false,
         ...blankCreatorColumns,

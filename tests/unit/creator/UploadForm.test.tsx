@@ -28,7 +28,7 @@ const renderIt = (extra: Partial<Parameters<typeof UploadForm>[0]> = {}) =>
   render(<UploadForm fileStep="uploader" languageLabel="Egyptian Arabic" hostComplete uploadsEnabled {...extra} />);
 const fill = () => {
   fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Visiting grandma on Friday" } });
-  fireEvent.change(screen.getByLabelText("Stage"), { target: { value: "follow-it" } });
+  fireEvent.change(screen.getByLabelText("Stage"), { target: { value: "3" } });
   fireEvent.change(screen.getByLabelText("Topic"), { target: { value: "family" } });
   fireEvent.change(screen.getByLabelText("Short description"), { target: { value: "We visit her." } });
 };
@@ -57,7 +57,7 @@ describe("the upload form", () => {
     await waitFor(() => expect(upchunk.createUpload).toHaveBeenCalledTimes(1));
     expect(actions.createUpload).toHaveBeenCalledWith({
       kind: "first",
-      details: { title: "Visiting grandma on Friday", description: "We visit her.", proposedStage: "follow-it", topic: "family" },
+      details: { title: "Visiting grandma on Friday", description: "We visit her.", proposedLevel: 3, topic: "family" },
     });
     fireEvent.change(screen.getByLabelText("Title"), { target: { value: "Visiting grandma" } });
     expect((screen.getByLabelText("Title") as HTMLInputElement).value).toBe("Visiting grandma");
@@ -99,7 +99,7 @@ describe("the upload form", () => {
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/creator/videos/v1"));
     expect(actions.submitVideo).toHaveBeenCalledWith({
       videoId: "v1",
-      details: { title: "Visiting grandma on Friday", description: "We visit her.", proposedStage: "follow-it", topic: "family" },
+      details: { title: "Visiting grandma on Friday", description: "We visit her.", proposedLevel: 3, topic: "family" },
       checklist: [true, true, true, true, true, true],
     });
   });
@@ -110,7 +110,7 @@ describe("the upload form", () => {
       message: "A few things to finish first.",
       fields: { title: "Give your video a title.", checklist: "Please tick every item in the list before you submit." },
     });
-    renderIt({ video: { id: "v1", title: "", description: null, proposedStage: null, topic: null }, fileStep: "in-flight" });
+    renderIt({ video: { id: "v1", title: "", description: null, proposedLevel: null, topic: null }, fileStep: "in-flight" });
     submit();
     expect(await screen.findByText("Give your video a title.")).toBeTruthy();
     expect(screen.getByText("Please tick every item in the list before you submit.")).toBeTruthy();
@@ -123,7 +123,7 @@ describe("the upload form", () => {
     fill();
     fireEvent.click(screen.getByRole("button", { name: "Save draft" }));
     await waitFor(() => expect(nav.push).toHaveBeenCalledWith("/creator/videos/v9"));
-    expect(actions.saveDraft).toHaveBeenCalledWith({ details: { title: "Visiting grandma on Friday", description: "We visit her.", proposedStage: "follow-it", topic: "family" } });
+    expect(actions.saveDraft).toHaveBeenCalledWith({ details: { title: "Visiting grandma on Friday", description: "We visit her.", proposedLevel: 3, topic: "family" } });
 
     cleanup();
     actions.createUpload.mockResolvedValue({ ok: true, videoId: "v1", uploadUrl: "u" });

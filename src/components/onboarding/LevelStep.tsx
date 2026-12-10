@@ -24,7 +24,7 @@ export function LevelStep({ value, onChoose }: Props) {
                 <span className="text-body-lg font-semibold">{o.title}</span>
                 <span className="text-label font-normal text-slate">{o.sub}</span>
               </span>
-              <span className="text-caption font-semibold text-teal-text">{o.stage}</span>
+              <span className="text-caption font-semibold text-teal-text">{o.levelName}</span>
             </>
           ),
         }))}

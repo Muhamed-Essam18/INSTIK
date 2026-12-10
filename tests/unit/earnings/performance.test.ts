@@ -50,7 +50,7 @@ describe("the creator dashboard", () => {
     const t = setupEarnings({
       now: "2026-11-11T12:00:00Z",
       revenue: { "2026-11": {} },
-      dashboard: { videos: [{ id: "v1", creatorId: "ann", title: "A", stage: null, status: "APPROVED", duration: 100 }] },
+      dashboard: { videos: [{ id: "v1", creatorId: "ann", title: "A", level: null, status: "APPROVED", duration: 100 }] },
     });
     const d = await t.service.getDashboard(creatorActor("ann"));
     expect(t.dashReads.length).toBeLessThanOrEqual(10);

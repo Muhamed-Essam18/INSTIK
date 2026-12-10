@@ -5,7 +5,7 @@ import type { Actor } from "@/lib/roles/actor";
 import { blank, creator, learner, plainOwner, setupUpload } from "../../helpers/upload-memory";
 
 const paused = (id = "ann"): Actor => ({ ...creator(id), paused: true });
-const details = { title: "A trip", description: "A trip.", proposedStage: "follow-it", topic: "daily-life" };
+const details = { title: "A trip", description: "A trip.", proposedLevel: 3, topic: "daily-life" };
 
 describe("canUpload and a paused creator", () => {
   it("is false for a paused creator and true for an active one", () => {

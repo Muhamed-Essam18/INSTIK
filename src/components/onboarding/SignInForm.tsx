@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
+import { SignInConsent } from "@/components/legal/ConsentLine";
 import { requestEmailLink, signInWithGoogle } from "@/lib/auth/actions";
 import { parseEmail } from "@/lib/auth/email";
 import { rememberLastEmail } from "@/lib/auth/last-email";
@@ -55,7 +56,12 @@ export function SignInForm({ returnTo, submitLabel = "Send me a link" }: Props) 
     setError(undefined);
     setPending(true);
     try {
-      await signInWithGoogle({ returnTo });
+      const refused = await signInWithGoogle({ returnTo });
+      if (refused && !refused.ok) {
+        setError(messages["too-many"]);
+        setPending(false);
+        return;
+      }
     } catch (e) {
       // A redirect to Google is thrown on purpose and must be allowed through.
       if (e && typeof e === "object" && "digest" in e && String((e as { digest: unknown }).digest).startsWith("NEXT_REDIRECT")) {
@@ -113,6 +119,7 @@ export function SignInForm({ returnTo, submitLabel = "Send me a link" }: Props) 
           {pending ? "Sending…" : submitLabel}
         </button>
       </form>
+      <SignInConsent />
     </div>
   );
 }

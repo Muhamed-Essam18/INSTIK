@@ -34,7 +34,7 @@ import { requestEmailLink } from "@/lib/auth/actions";
 import { addLanguage, completeOnboarding, updateProfile } from "@/lib/learner/actions";
 
 const userA = { user: { id: "user-a", email: "a@example.com", name: "A", image: null } };
-const valid = { languageCode: "arz", stage: "HEAR_IT", minutesPerDay: 20 };
+const valid = { languageCode: "arz", level: 1, minutesPerDay: 20 };
 
 function writes() {
   const { learnerLanguage, preference, comprehensionAnswer, signInAttempt } = mocks.db;
@@ -101,7 +101,7 @@ describe("the learner always comes from the session", () => {
 
   it("updateProfile reports not-found when the learner has no profile for that language", async () => {
     mocks.db.learnerLanguage.updateMany.mockResolvedValue({ count: 0 });
-    await expect(updateProfile({ languageCode: "arz", stage: "JOIN_IN" })).resolves.toEqual({
+    await expect(updateProfile({ languageCode: "arz", level: 6 })).resolves.toEqual({
       ok: false,
       code: "not-found",
     });
@@ -134,7 +134,7 @@ describe("profile rules are enforced on the server", () => {
     await expect(completeOnboarding({ ...valid, minutesPerDay: 60, replaceExisting: true })).resolves.toEqual({ ok: true });
     expect(mocks.db.learnerLanguage.updateMany).toHaveBeenCalledWith({
       where: { userId: "user-a", languageCode: "arz" },
-      data: { stage: "HEAR_IT", minutesPerDay: 60 },
+      data: { level: 1, minutesPerDay: 60 },
     });
   });
 
@@ -145,8 +145,8 @@ describe("profile rules are enforced on the server", () => {
 
   it.each([
     ["minutes 15", { ...valid, minutesPerDay: 15 }],
-    ["an unknown stage", { ...valid, stage: "BEGINNER" }],
-    ["no language", { stage: "HEAR_IT", minutesPerDay: 20 }],
+    ["an unknown level", { ...valid, level: 9 }],
+    ["no language", { level: 1, minutesPerDay: 20 }],
     ["text minutes", { ...valid, minutesPerDay: "20" }],
   ])("refuses %s and writes nothing", async (_name, input) => {
     await expect(completeOnboarding(input)).resolves.toEqual({ ok: false, code: "invalid" });
@@ -157,7 +157,7 @@ describe("profile rules are enforced on the server", () => {
   it("updateProfile refuses an empty change and a bad value", async () => {
     await expect(updateProfile({ languageCode: "arz" })).resolves.toEqual({ ok: false, code: "invalid" });
     await expect(updateProfile({ languageCode: "arz", minutesPerDay: 45 })).resolves.toEqual({ ok: false, code: "invalid" });
-    await expect(updateProfile({ languageCode: "arz", stage: "EXPERT" })).resolves.toEqual({ ok: false, code: "invalid" });
+    await expect(updateProfile({ languageCode: "arz", level: 12 })).resolves.toEqual({ ok: false, code: "invalid" });
     expect(mocks.db.learnerLanguage.updateMany).not.toHaveBeenCalled();
   });
 });
@@ -213,7 +213,7 @@ describe("requestEmailLink", () => {
 import { importDevicePreferences, saveAnswer, saveLayers } from "@/lib/learner/preference-actions";
 
 describe("preference actions", () => {
-  const profile = { id: "profile-a", userId: "user-a", languageCode: "arz", stage: "HEAR_IT", minutesPerDay: 20 };
+  const profile = { id: "profile-a", userId: "user-a", languageCode: "arz", level: 1, minutesPerDay: 20 };
 
   beforeEach(() => {
     mocks.db.learnerLanguage.findUnique.mockResolvedValue(profile);

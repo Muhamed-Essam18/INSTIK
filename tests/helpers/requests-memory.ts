@@ -9,13 +9,13 @@ export function setupRequests(setup: { now?: string } = {}) {
 
   const store: RequestsStore = {
     insert: async (row) => {
-      state.rows.push({ id: `r${(seq += 1)}`, stage: row.stage, topic: row.topic, text: row.text, status: "OPEN", createdAt: row.at, closedAt: null, createdById: row.createdById });
+      state.rows.push({ id: `r${(seq += 1)}`, level: row.level, topic: row.topic, text: row.text, status: "OPEN", createdAt: row.at, closedAt: null, createdById: row.createdById });
     },
     update: async (id, data) => {
       const row = state.rows.find((r) => r.id === id);
       if (!row) return "not-found";
       if (row.status === "CLOSED") return "closed";
-      Object.assign(row, { stage: data.stage, topic: data.topic, text: data.text });
+      Object.assign(row, { level: data.level, topic: data.topic, text: data.text });
       return "updated";
     },
     close: async (id, at) => {

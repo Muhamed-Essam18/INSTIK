@@ -14,7 +14,7 @@ const copy = {
   checklist: "Tick every item in the checklist first.",
   "no-transcript": "Add at least one transcript segment first.",
   "not-ready": "This video isn't ready to publish yet: it needs a title, a topic and a finished video file.",
-  "no-stage": "Choose a stage first.",
+  "no-level": "Choose a stage first.",
   "note-required": "Write a short note to the creator first. Be specific and kind.",
   "note-too-long": "That note is a bit long. Please keep it to 2,000 characters.",
   exists: "That word is already in the glossary.",

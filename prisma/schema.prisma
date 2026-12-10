@@ -7,13 +7,6 @@ datasource db {
   provider = "postgresql"
 }
 
-enum Stage {
-  HEAR_IT
-  FOLLOW_IT
-  UNDERSTAND_IT
-  JOIN_IN
-}
-
 enum Role {
   LEARNER
   CREATOR
@@ -27,11 +20,25 @@ enum VideoStatus {
   CHANGES_REQUESTED
   REJECTED
   APPROVED
+  // Spec 17: taken off the site (for example when its creator is deleted); never shown, history kept.
+  REMOVED
 }
 
-enum VideoAccess {
-  FREE
-  FULL
+enum LegalKind {
+  PRIVACY
+  TERMS
+  REFUNDS
+  IMPRINT
+}
+
+enum WebhookProvider {
+  STRIPE
+  MUX
+}
+
+enum DeletionKind {
+  SELF
+  OWNER
 }
 
 enum Understood {
@@ -60,6 +67,8 @@ model User {
   pausedAt       DateTime?
   // Spec 11: set while an owner has given this account full access by hand (history in AccessGrantEvent); null otherwise.
   manualAccessAt DateTime?
+  // Spec 17: set when the account was deleted; the row stays only as a tombstone for creators (no email or name) so earnings keep their links.
+  deletedAt      DateTime?
 
   accounts         Account[]
   sessions         Session[]
@@ -131,7 +140,8 @@ model LearnerLanguage {
   id              String    @id @default(cuid())
   userId          String
   languageCode    String
-  stage           Stage
+  // Spec 17: 1 to 7, placed by hours against the language's LanguageLevel thresholds.
+  level           Int       @default(1)
   minutesPerDay   Int
   // Honest hours: end of the last accepted counted interval, and the budget for late (queued) intervals.
   countedUntil    DateTime?
@@ -331,16 +341,16 @@ model Video {
   // Empty until the creator types one; submit needs 1 to 120 characters (checked in code).
   title                  String      @default("")
   titleArabic            String?
-  // The final stage, set by the owner in review (a slug from src/lib/content/taxonomy.ts, checked in code). Imported videos keep theirs.
-  stage                  String?
-  // The stage the creator proposed (same slugs); the owner pre-fills the final stage from it.
-  proposedStage          String?
+  // The final level (1 to 7), set by the owner in review. Free access is derived from levelOrder, never stored.
+  level                  Int?
+  // The level the creator proposed; the owner pre-fills the final level from it.
+  proposedLevel          Int?
+  // Position within its language and level (0 first); set by the owner. The first 3 live videos are free.
+  levelOrder             Int         @default(0)
   topic                  String?
   hostId                 String
   // At least 1 and at most 1,800 once set (checked in code); null until the video host has processed the file.
   durationSeconds        Int?
-  // Only the owner sets it; creators never choose.
-  access                 VideoAccess @default(FULL)
   playbackId             String?
   status                 VideoStatus @default(DRAFT)
   sample                 Boolean     @default(false)
@@ -384,8 +394,76 @@ model Video {
 
   @@unique([languageCode, slug])
   @@index([languageCode, status])
+  @@index([languageCode, level, levelOrder])
   @@index([hostId])
   @@index([hostId, updatedAt])
+}
+
+// Spec 17: level names and hour thresholds per language, editable by the owner. Thresholds are estimates.
+model LanguageLevel {
+  id           String @id @default(cuid())
+  languageCode String
+  level        Int
+  minHours     Int
+
+  @@unique([languageCode, level])
+}
+
+// Spec 17: every threshold edit, append-only.
+model LanguageLevelChange {
+  id           String   @id @default(cuid())
+  languageCode String
+  thresholds   Json
+  byId         String?
+  at           DateTime @default(now())
+
+  @@index([languageCode, at])
+}
+
+// Spec 17: owner-editable legal text. Placeholder until approved.
+model LegalPage {
+  id        String    @id @default(cuid())
+  kind      LegalKind @unique
+  body      String    @default("")
+  approved  Boolean   @default(false)
+  updatedAt DateTime  @updatedAt
+  updatedBy String?
+}
+
+// Spec 17: database-backed rate limit hits (key is a salted hash, never an email or address).
+model RateLimitHit {
+  id        String   @id @default(cuid())
+  key       String
+  action    String
+  createdAt DateTime @default(now())
+
+  @@index([key, action, createdAt])
+  @@index([createdAt])
+}
+
+// Spec 17: last event received from each provider's webhook (no payloads).
+model WebhookSeen {
+  provider WebhookProvider @id
+  lastAt   DateTime
+  lastKind String?
+}
+
+// Spec 17: whether a sign-in or billing email was sent (no addresses).
+model EmailLog {
+  id     String   @id @default(cuid())
+  kind   String
+  sentAt DateTime @default(now())
+  ok     Boolean
+
+  @@index([sentAt])
+}
+
+// Spec 17: that an account was deleted, without any identity.
+model DeletionRecord {
+  id   String       @id @default(cuid())
+  kind DeletionKind
+  role String
+  at   DateTime     @default(now())
 }
 
 // One time-coded transcript line. start and end are seconds with end > start (checked in code).
@@ -762,8 +840,8 @@ model AccessGrantEvent {
 // A short note from the owners about the video learners need next, shown to every creator while open.
 model ContentRequest {
   id          String        @id @default(cuid())
-  // Slugs from src/lib/content/taxonomy.ts (checked in code).
-  stage       String
+  // The level (1 to 7) the video should be for; the topic is a slug from src/lib/content/taxonomy.ts (checked in code).
+  level       Int
   topic       String
   // 1 to 200 characters (checked in code).
   text        String

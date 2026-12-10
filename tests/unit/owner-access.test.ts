@@ -29,7 +29,7 @@ describe("the review service", () => {
     getQueue: (s, a) => s.getQueue(a, { list: "review" }),
     getReview: (s, a) => s.getReview(a, "v1"),
     setChecklist: (s, a) => s.setChecklist(a, { videoId: "v1", key: "audio", checked: true }),
-    setClassification: (s, a) => s.setClassification(a, { videoId: "v1", stage: "hear-it", access: "FULL" }),
+    setClassification: (s, a) => s.setClassification(a, { videoId: "v1", level: 1 }),
     saveSegment: (s, a) => s.saveSegment(a, body),
     deleteSegment: (s, a) => s.deleteSegment(a, { videoId: "v1", segmentId: "x", revision: 0 }),
     previewVtt: (s, a) => s.previewVtt(a, { videoId: "v1", text: vtt }),
@@ -37,6 +37,7 @@ describe("the review service", () => {
     addGlossaryEntry: (s, a) => s.addGlossaryEntry(a, { videoId: "v1", word: "كلمة", transliteration: "kilma", english: "word" }),
     updateGlossaryEntry: (s, a) => s.updateGlossaryEntry(a, { videoId: "v1", entryId: "g", transliteration: "k", english: "w" }),
     decide: (s, a) => s.decide(a, { videoId: "v1", decision: "reject", note: "No." }),
+    takeOffSite: (s, a) => s.takeOffSite(a, { videoId: "v1" }),
   };
 
   it("has a check here for every function it exports", () => {
@@ -152,7 +153,7 @@ describe("the manual access service (spec 11)", () => {
 });
 
 describe("the content requests service (spec 11)", () => {
-  const food = { stage: "follow-it", topic: "food", text: "Cooking at home." };
+  const food = { level: 3, topic: "food", text: "Cooking at home." };
   // The owner-only functions, each called with the arguments it needs. listOpenRequests is also open to creators and is tested in requests-service.test.ts.
   const calls: Record<string, (s: ReturnType<typeof setupRequests>["service"], a: Actor | null) => Promise<unknown>> = {
     createRequest: (s, a) => s.createRequest(a, food),

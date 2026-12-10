@@ -5,7 +5,6 @@ import type { PrismaClient } from "../../../generated/prisma/client";
 import type { ExistingState } from "./plan";
 import { NOTE_INCOMPLETE_PREFIX, type ImportEvent, type ImportStore } from "./run";
 
-const accessOf = (access: "free" | "full") => (access === "free" ? ("FREE" as const) : ("FULL" as const));
 
 export function prismaImportStore(client: PrismaClient): ImportStore {
   return {
@@ -76,6 +75,8 @@ export function prismaImportStore(client: PrismaClient): ImportStore {
         select: { id: true },
       });
       if (!host) throw new Error(`host "${video.host}" is not in the database`);
+      // Imported videos go to the end of their level's order.
+      const last = await client.video.aggregate({ _max: { levelOrder: true }, where: { languageCode, level: video.level } });
       // The video, its segments and its first history entry are written together or not at all.
       await client.video.create({
         data: {
@@ -83,11 +84,11 @@ export function prismaImportStore(client: PrismaClient): ImportStore {
           slug: video.slug,
           title: video.title,
           titleArabic: video.titleArabic ?? null,
-          stage: video.stage,
+          level: video.level,
+          levelOrder: (last._max.levelOrder ?? -1) + 1,
           topic: video.topic,
           hostId: host.id,
           durationSeconds: video.durationSeconds,
-          access: accessOf(video.access),
           playbackId: video.playbackId ?? null,
           status,
           sample: video.sample ?? false,

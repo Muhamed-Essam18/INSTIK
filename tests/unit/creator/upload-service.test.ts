@@ -3,7 +3,7 @@ import { CHECKLIST_ITEMS } from "@/lib/creator/rules";
 import { blank, creator, learner, plainOwner, setupUpload, statusOf } from "../../helpers/upload-memory";
 
 const ticked = CHECKLIST_ITEMS.map(() => true);
-const details = { title: "Visiting grandma on Friday", description: "We visit her.", proposedStage: "follow-it", topic: "family" };
+const details = { title: "Visiting grandma on Friday", description: "We visit her.", proposedLevel: 3, topic: "family" };
 const minutes = (m: number) => m * 60_000;
 
 describe("createUpload (a first upload)", () => {
@@ -98,16 +98,16 @@ describe("saveDraft", () => {
     const made = await t.service.saveDraft(creator("ann"), { details: { title: "Half done" } });
     expect(made).toEqual({ ok: true, videoId: "new-1" });
     expect(t.videos.get("new-1")).toMatchObject({ title: "Half done", status: "DRAFT" });
-    await t.service.saveDraft(creator("ann"), { videoId: "new-1", details: { proposedStage: "hear-it", topic: "food" } });
-    expect(t.videos.get("new-1")).toMatchObject({ title: "Half done", proposedStage: "hear-it", topic: "food" });
+    await t.service.saveDraft(creator("ann"), { videoId: "new-1", details: { proposedLevel: 1, topic: "food" } });
+    expect(t.videos.get("new-1")).toMatchObject({ title: "Half done", proposedLevel: 1, topic: "food" });
     expect(t.events).toHaveLength(0);
   });
 
   it("stores the creator's stage only as a proposal", async () => {
     const t = setupUpload([blank({ id: "v1" })]);
-    await t.service.saveDraft(creator("ann"), { videoId: "v1", details: { proposedStage: "follow-it" } });
+    await t.service.saveDraft(creator("ann"), { videoId: "v1", details: { proposedLevel: 3 } });
     expect(Object.keys(t.videos.get("v1")!)).not.toContain("stage");
-    expect(t.videos.get("v1")!.proposedStage).toBe("follow-it");
+    expect(t.videos.get("v1")!.proposedLevel).toBe(3);
   });
 
   it("refuses a learner, another creator, and a video that is in review or approved", async () => {
@@ -164,7 +164,7 @@ describe("submitVideo", () => {
   it("stores the stage only as a proposal", async () => {
     const t = setupUpload([uploading()]);
     await submit(t);
-    expect(t.videos.get("v1")!.proposedStage).toBe("follow-it");
+    expect(t.videos.get("v1")!.proposedLevel).toBe(3);
     expect(Object.keys(t.videos.get("v1")!)).not.toContain("stage");
   });
 
@@ -173,7 +173,7 @@ describe("submitVideo", () => {
     const result = await t.service.submitVideo(creator("ann"), { videoId: "v1", details: { title: "" }, checklist: [true, false, true, true, true, true] });
     expect(result.ok).toBe(false);
     if (result.ok || result.reason !== "invalid") throw new Error("expected invalid");
-    expect(result.problems.map((p) => p.field)).toEqual(["title", "description", "proposedStage", "topic", "checklist", "host"]);
+    expect(result.problems.map((p) => p.field)).toEqual(["title", "description", "proposedLevel", "topic", "checklist", "host"]);
     expect(t.videos.get("v1")).toMatchObject({ submittedAt: null, slug: "draft-v1" });
   });
 

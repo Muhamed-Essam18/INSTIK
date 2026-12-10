@@ -9,8 +9,8 @@ afterEach(cleanup);
 const video = (over: Partial<LibraryVideo> = {}): LibraryVideo => ({
   slug: "a-day-at-a-wedding",
   title: "A day at a wedding",
-  stage: "follow-it",
-  stageLabel: "Follow it",
+  level: 3,
+  levelName: "Follow it",
   topic: "food",
   minutes: 8,
   hostName: "Salma",

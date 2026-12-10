@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { addDays, daysBetween, isDay } from "./days";
 import { totalSeconds } from "./totals";
-import type { Stage } from "@/lib/learner/profile-rules";
+import type { LevelNumber } from "@/lib/levels/rules";
 
 export const MIN_MINUTES = 1;
 export const MAX_MINUTES = 600;
@@ -37,13 +37,13 @@ export function validateManualTime(input: { minutes: unknown; day: unknown; toda
 export const canAddMore = (entriesOnDay: number): boolean => entriesOnDay < MAX_ENTRIES_PER_DAY;
 
 /**
- * What removing an added entry changes: the total goes down, and nothing else. The stage never moves back
+ * What removing an added entry changes: the total goes down, and nothing else. The level never moves back
  * and an hour chime that already played never plays again.
  */
-export function applyRemoval(state: { stage: Stage; chimedHours: number; watchedSeconds: number; addedMinutes: number }, removedMinutes: number) {
+export function applyRemoval(state: { level: LevelNumber; chimedHours: number; watchedSeconds: number; addedMinutes: number }, removedMinutes: number) {
   const addedMinutes = Math.max(0, state.addedMinutes - removedMinutes);
   return {
-    stage: state.stage,
+    level: state.level,
     chimedHours: state.chimedHours,
     addedMinutes,
     totalSeconds: totalSeconds(state.watchedSeconds, addedMinutes),

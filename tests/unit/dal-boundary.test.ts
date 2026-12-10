@@ -12,6 +12,7 @@ const allowed = [
   // Auth.js adapter (sessions and accounts).
   "src/auth.ts",
   // Stores and data modules, each scoped by the signed-in user, an actor, or Approved-only.
+  "src/lib/access/store.ts",
   "src/lib/auth/throttle.ts",
   "src/lib/billing/checkout.ts",
   "src/lib/billing/store.ts",
@@ -25,11 +26,17 @@ const allowed = [
   "src/lib/earnings/record-view.ts",
   "src/lib/earnings/store.ts",
   "src/lib/grants/store.ts",
+  "src/lib/health/store.ts",
   "src/lib/requests/store.ts",
   "src/lib/hours/queries.ts",
   "src/lib/hours/service.ts",
   "src/lib/invites/store.ts",
+  "src/lib/legal/store.ts",
+  "src/lib/levels/store.ts",
   "src/lib/mux/store.ts",
+  "src/lib/privacy/store.ts",
+  "src/lib/ratelimit/store.ts",
+  "src/lib/review/order-store.ts",
   "src/lib/review/store.ts",
   // Spec 13: thumbnails. reads.ts is the learner read (Approved only, never the waiting image); store.ts is the only writer.
   "src/lib/thumbnails/reads.ts",
@@ -75,7 +82,7 @@ describe("the Data Access Layer boundary", () => {
     const source = readFileSync(path.join(root, "src/lib/content/index.ts"), "utf8");
     const exported = [...source.matchAll(/export (?:async )?function (\w+)\(([^)]*)\)/g)];
     expect(exported.map((m) => m[1]).sort()).toEqual(
-      ["getGlossary", "getHost", "getHosts", "getTranscript", "getTranscriptView", "getVideo", "getVideoForFrame", "getVideos", "getVideosByHost"].sort(),
+      ["getGlossary", "getHost", "getHosts", "getTranscript", "getTranscriptView", "getVideo", "getVideoForFrame", "getVideos", "getVideoPreview", "getVideosByHost"].sort(),
     );
     for (const [, name, params] of exported) expect(params, name).not.toMatch(/status/i);
   });

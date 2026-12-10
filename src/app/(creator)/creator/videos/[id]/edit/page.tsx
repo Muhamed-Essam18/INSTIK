@@ -37,7 +37,7 @@ async function EditScreen({ params }: { params: Promise<{ id: string }> }) {
         <p className="m-0 text-body-lg text-slate">{display.label}</p>
       </div>
       <UploadForm
-        video={{ id: video.id, title: video.title, description: video.description, proposedStage: video.proposedStage, topic: video.topic, thumbnail: video.thumbnailImages.creator }}
+        video={{ id: video.id, title: video.title, description: video.description, proposedLevel: video.proposedLevel, topic: video.topic, thumbnail: video.thumbnailImages.creator }}
         fileStep={fileStep}
         fileNote={fileNote}
         languageLabel={language ? languageName(language) : video.languageCode}

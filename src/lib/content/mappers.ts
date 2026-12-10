@@ -3,7 +3,7 @@
 import { resolveForVideo, type ThumbnailRow } from "@/lib/thumbnails/resolve";
 import type { ResolvedThumbnail } from "@/lib/thumbnails/rules";
 import type { GlossaryEntry, Video } from "./schema";
-import type { StageSlug, TopicSlug } from "./taxonomy";
+import type { TopicSlug } from "./taxonomy";
 import type { TranscriptLine } from "./transcript";
 
 /**
@@ -21,7 +21,7 @@ export type PublicHost = {
 };
 
 /** A video as learners see it: the file-shaped video plus the one thumbnail it shows (absent for file-only content). */
-export type LearnerVideo = Video & { thumbnail?: ResolvedThumbnail };
+export type LearnerVideo = Video & { access: "free" | "full"; thumbnail?: ResolvedThumbnail };
 
 type VideoRow = {
   /** With the thumbnail fields, lets the row carry its resolved thumbnail. */
@@ -32,48 +32,47 @@ type VideoRow = {
   slug: string;
   title: string;
   titleArabic: string | null;
-  stage: string;
+  level: number;
   topic: string;
   durationSeconds: number;
-  access: "FREE" | "FULL";
   playbackId: string | null;
   sample: boolean;
   host: { slug: string };
 };
 
-/** A row as the database returns it: drafts have no stage, topic or length yet. */
-type MaybeVideoRow = Omit<VideoRow, "stage" | "topic" | "durationSeconds"> & {
-  stage: string | null;
+/** A row as the database returns it: drafts have no level, topic or length yet. */
+type MaybeVideoRow = Omit<VideoRow, "level" | "topic" | "durationSeconds"> & {
+  level: number | null;
   topic: string | null;
   durationSeconds: number | null;
 };
 
 /**
- * The learner shape of a row, or null when it lacks a stage, topic or length. Only Approved rows reach learners and the
+ * The learner shape of a row, or null when it lacks a level, topic or length. `access` is derived from the free set by the caller (never stored). Only Approved rows reach learners and the
  * owner sets those before approving, so a null here is a data problem: the row is skipped and logged (its slug only)
  * rather than crash a page.
  */
-export function toVideoOrNull(row: MaybeVideoRow): LearnerVideo | null {
-  const { stage, topic, durationSeconds } = row;
-  if (stage === null || topic === null || durationSeconds === null) {
-    console.error("[content] an approved video is missing its stage, topic or length and is hidden", { slug: row.slug });
+export function toVideoOrNull(row: MaybeVideoRow, access: "free" | "full"): LearnerVideo | null {
+  const { level, topic, durationSeconds } = row;
+  if (level === null || topic === null || durationSeconds === null) {
+    console.error("[content] an approved video is missing its level, topic or length and is hidden", { slug: row.slug });
     return null;
   }
-  return toVideo({ ...row, stage, topic, durationSeconds });
+  return toVideo({ ...row, level, topic, durationSeconds }, access);
 }
 
-export function toVideo(row: VideoRow): Video {
+export function toVideo(row: VideoRow, access: "free" | "full"): LearnerVideo {
   return {
     ...(row.sample ? { sample: true } : {}),
     title: row.title,
     ...(row.titleArabic ? { titleArabic: row.titleArabic } : {}),
     slug: row.slug,
-    // Stage and topic are checked against the taxonomy when a video is written.
-    stage: row.stage as StageSlug,
+    // The level is 1 to 7 and the topic is checked against the taxonomy when a video is written.
+    level: row.level,
     topic: row.topic as TopicSlug,
     host: row.host.slug,
     durationSeconds: row.durationSeconds,
-    access: row.access === "FREE" ? "free" : "full",
+    access,
     ...(row.playbackId ? { playbackId: row.playbackId } : {}),
     ...(row.id ? { thumbnail: resolveForVideo({ ...row, id: row.id }) } : {}),
   };

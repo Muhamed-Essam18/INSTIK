@@ -35,13 +35,13 @@ describe("the form", () => {
     mocks.createRequest.mockResolvedValue({ ok: true, message: "Request posted. Every creator can see it now." });
     await show();
     const form = screen.getByRole("form", { name: "Write a request" });
-    expect((within(form).getByLabelText("Stage") as HTMLSelectElement).options).toHaveLength(5); // a prompt and four stages
+    expect((within(form).getByLabelText("Stage") as HTMLSelectElement).options).toHaveLength(8); // a prompt and seven stages
     expect((within(form).getByLabelText("Topic") as HTMLSelectElement).options).toHaveLength(6); // a prompt and five topics
-    fireEvent.change(within(form).getByLabelText("Stage"), { target: { value: "follow-it" } });
+    fireEvent.change(within(form).getByLabelText("Stage"), { target: { value: "3" } });
     fireEvent.change(within(form).getByLabelText("Topic"), { target: { value: "food" } });
     fireEvent.change(within(form).getByLabelText(/What would help learners/), { target: { value: "Cooking at home." } });
     fireEvent.click(within(form).getByRole("button", { name: "Post request" }));
-    await waitFor(() => expect(mocks.createRequest).toHaveBeenCalledWith({ stage: "follow-it", topic: "food", text: "Cooking at home." }));
+    await waitFor(() => expect(mocks.createRequest).toHaveBeenCalledWith({ level: 3, topic: "food", text: "Cooking at home." }));
     expect(await screen.findByText("Request posted. Every creator can see it now.")).toBeTruthy();
     expect(mocks.refresh).toHaveBeenCalled();
   });
@@ -76,9 +76,9 @@ describe("the list", () => {
   it("shows every request with its status, closed ones dimmed and without actions", async () => {
     await show(async (t) => {
       t.clock.now = new Date("2026-11-10T10:00:00Z");
-      await t.service.createRequest(owner, { stage: "follow-it", topic: "food", text: "Cooking at home." });
+      await t.service.createRequest(owner, { level: 3, topic: "food", text: "Cooking at home." });
       t.clock.now = new Date("2026-11-11T10:00:00Z");
-      await t.service.createRequest(owner, { stage: "hear-it", topic: "family", text: "Introducing your family." });
+      await t.service.createRequest(owner, { level: 1, topic: "family", text: "Introducing your family." });
       await t.service.closeRequest(owner, { id: t.state.rows[0].id });
     });
     const rows = screen.getAllByRole("row").slice(1);
@@ -93,19 +93,19 @@ describe("the list", () => {
 
   it("closes an open request", async () => {
     mocks.closeRequest.mockResolvedValue({ ok: true, message: "Request closed. Creators no longer see it." });
-    const t = await show(async (s) => void (await s.service.createRequest(owner, { stage: "follow-it", topic: "food", text: "Cooking at home." })));
+    const t = await show(async (s) => void (await s.service.createRequest(owner, { level: 3, topic: "food", text: "Cooking at home." })));
     fireEvent.click(screen.getByRole("button", { name: "Close the request: Cooking at home." }));
     await waitFor(() => expect(mocks.closeRequest).toHaveBeenCalledWith({ id: t.state.rows[0].id }));
   });
 
   it("edits an open request in place", async () => {
     mocks.editRequest.mockResolvedValue({ ok: true, message: "Request updated." });
-    const t = await show(async (s) => void (await s.service.createRequest(owner, { stage: "follow-it", topic: "food", text: "Cooking at home." })));
+    const t = await show(async (s) => void (await s.service.createRequest(owner, { level: 3, topic: "food", text: "Cooking at home." })));
     fireEvent.click(screen.getByRole("button", { name: "Edit the request: Cooking at home." }));
     const form = screen.getByRole("form", { name: "Edit request" });
     fireEvent.change(within(form).getByLabelText("Request"), { target: { value: "Street food." } });
-    fireEvent.change(within(form).getByLabelText("Stage"), { target: { value: "hear-it" } });
+    fireEvent.change(within(form).getByLabelText("Stage"), { target: { value: "1" } });
     fireEvent.click(within(form).getByRole("button", { name: "Save request" }));
-    await waitFor(() => expect(mocks.editRequest).toHaveBeenCalledWith({ id: t.state.rows[0].id, stage: "hear-it", topic: "food", text: "Street food." }));
+    await waitFor(() => expect(mocks.editRequest).toHaveBeenCalledWith({ id: t.state.rows[0].id, level: 1, topic: "food", text: "Street food." }));
   });
 });

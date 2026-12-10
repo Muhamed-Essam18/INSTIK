@@ -1,3 +1,4 @@
+import { recordWebhookSeen } from "@/lib/health/store";
 import { muxClient } from "@/lib/mux/client";
 import { parseMuxEvent } from "@/lib/mux/events";
 import { webhookService } from "@/lib/mux/instance";
@@ -26,6 +27,7 @@ export async function POST(request: Request) {
     return reply(400);
   }
 
+  await recordWebhookSeen("MUX", typeof (json as { type?: unknown })?.type === "string" ? (json as { type: string }).type : undefined); // owner health page
   const event = parseMuxEvent(json);
   if (!event) return reply(200); // a type we do not act on, or fields we cannot read: nothing to do
 

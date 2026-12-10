@@ -1,5 +1,7 @@
 import { liveSyncDeps } from "@/lib/billing/deps";
+import { recordWebhookSeen } from "@/lib/health/store";
 import { finishEvent, receiveEvent } from "@/lib/billing/store";
+import { notifyBillingEmail } from "@/lib/billing/notify-instance";
 import { applyEvent } from "@/lib/billing/sync";
 import { verifyEvent, WebhookVerificationError } from "@/lib/billing/webhook";
 
@@ -22,6 +24,7 @@ export async function POST(request: Request) {
     return reply(400);
   }
 
+  await recordWebhookSeen("STRIPE", event.type); // for the owner health page: a signed event arrived (never changes the answer)
   try {
     const received = await receiveEvent(event.id, event.type);
     // Already handled: Stripe retried or sent it twice. Nothing to do.
@@ -29,6 +32,8 @@ export async function POST(request: Request) {
 
     const result = await applyEvent(event, liveSyncDeps());
     await finishEvent(event.id, result.outcome, result.objectId);
+    // The branded billing email (started, payment failed, ended), only the first time this event arrives. A failure never changes the answer.
+    await notifyBillingEmail(event, received.firstTime);
     return reply(200);
   } catch {
     // Left unprocessed so Stripe retries; the log line carries the event id and type only.

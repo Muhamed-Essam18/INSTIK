@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { allTicked, approveProblems, daysWaiting, parseChecks, queueBadge, startOfMonth, type Checks } from "@/lib/review/rules";
 
 const ticked: Checks = { stageFits: true, audio: true, realPeople: true, safe: true, transcript: true };
-const ready = { status: "IN_REVIEW", checks: ticked, segmentCount: 3, stage: "hear-it", title: "T", topic: "food", durationSeconds: 60, playbackId: "p" };
+const ready = { status: "IN_REVIEW", checks: ticked, segmentCount: 3, level: 1, title: "T", topic: "food", durationSeconds: 60, playbackId: "p" };
 
 describe("approveProblems", () => {
   it("passes when everything is there", () => expect(approveProblems(ready)).toEqual([]));
   it("names the checklist", () => expect(approveProblems({ ...ready, checks: { ...ticked, safe: false } })).toEqual(["checklist"]));
   it("names the missing transcript", () => expect(approveProblems({ ...ready, segmentCount: 0 })).toEqual(["no-transcript"]));
-  it("names the missing stage", () => expect(approveProblems({ ...ready, stage: null })).toEqual(["no-stage"]));
+  it("names the missing stage", () => expect(approveProblems({ ...ready, level: null })).toEqual(["no-level"]));
   it.each([
     ["playback id", { playbackId: null }],
     ["duration", { durationSeconds: null }],

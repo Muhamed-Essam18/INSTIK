@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Instik — legal page (privacy shown)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&amp;family=Inter:wght@400;500;600;700&amp;display=swap">
+<style>
+body{margin:0;background:#fff4e6}
+a{color:#c2412a}a:hover{color:#1b2340}
+button,input,select{font-family:inherit}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #fff4e6; color: #1b2340; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 16px; line-height: 24px; display: flex; flex-direction: column">
+  <header style="max-width: 1240px; margin: 0 auto; padding: 20px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 24px">
+    <a href="Landing.dc.html" style="font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 30px; line-height: 34px; color: #1b2340; text-decoration: none">instik</a>
+    <nav aria-label="Main" style="display: flex; gap: 4px; flex-wrap: wrap">
+      <a href="Landing.dc.html#how" style="padding: 10px 14px; color: #1b2340; text-decoration: none; font-size: 15px; font-weight: 500">How it works</a>
+      <a href="Host.dc.html" style="padding: 10px 14px; color: #1b2340; text-decoration: none; font-size: 15px; font-weight: 500">Hosts</a>
+      <a href="Pricing.dc.html" style="padding: 10px 14px; color: #1b2340; text-decoration: none; font-size: 15px; font-weight: 500">Pricing</a>
+    </nav>
+    <div style="flex-grow: 1"></div>
+    <a href="Onboarding.dc.html" style="display: inline-flex; align-items: center; height: 48px; padding: 0 22px; border-radius: 14px; background: #ff6a4d; color: #1b2340; text-decoration: none; font-size: 15px; font-weight: 600">Start watching free</a>
+  </header>
+  <main style="flex-grow: 1; width: 100%; max-width: 820px; box-sizing: border-box; margin: 0 auto; padding: 24px 32px 80px; display: flex; flex-direction: column; gap: 28px">
+    <nav aria-label="Legal pages" style="display: flex; flex-wrap: wrap; gap: 8px"><a href="Legal.dc.html" aria-current="page" style="padding: 10px 16px; border-radius: 999px; background: #1b2340; color: #fff4e6; text-decoration: none; font-size: 14px; font-weight: 600">Privacy</a><a href="Legal.dc.html" style="padding: 10px 16px; border-radius: 999px; border: 1px solid #5b6478; background: #ffffff; color: #1b2340; text-decoration: none; font-size: 14px; font-weight: 600">Terms</a><a href="Legal.dc.html" style="padding: 10px 16px; border-radius: 999px; border: 1px solid #5b6478; background: #ffffff; color: #1b2340; text-decoration: none; font-size: 14px; font-weight: 600">Refunds and cancellation</a><a href="Legal.dc.html" style="padding: 10px 16px; border-radius: 999px; border: 1px solid #5b6478; background: #ffffff; color: #1b2340; text-decoration: none; font-size: 14px; font-weight: 600">Imprint and contact</a></nav>
+    <sc-if value="{{ draft }}" hint-placeholder-val="{{ true }}">
+      <p role="note" style="margin: 0; padding: 16px 20px; border-radius: 14px; background: #ffc83d66; border: 1px solid #1b234033; font-size: 15px; line-height: 22px"><strong>Draft.</strong> This text is a placeholder and will be replaced with lawyer-approved wording before launch.</p>
+    </sc-if>
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h1 style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 44px; line-height: 50px">Privacy policy</h1>
+      <p style="margin: 0; font-size: 14px; color: #5b6478">Last updated [DATE]</p>
+    </div>
+    <article style="display: flex; flex-direction: column; gap: 28px">
+        <section style="display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 24px; line-height: 30px">Who we are</h2>
+          <p style="margin: 0; font-size: 17px; line-height: 28px">[Lawyer-approved text: the company behind Instik, address, and how to contact us about privacy.]</p>
+        </section>
+        <section style="display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 24px; line-height: 30px">What we collect</h2>
+          <p style="margin: 0; font-size: 17px; line-height: 28px">[Lawyer-approved text: account details, watching time, payments handled by Stripe, emails.]</p>
+        </section>
+        <section style="display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 24px; line-height: 30px">Why we use it</h2>
+          <p style="margin: 0; font-size: 17px; line-height: 28px">[Lawyer-approved text: the purpose and legal basis for each kind of data.]</p>
+        </section>
+        <section style="display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 24px; line-height: 30px">Who we share it with</h2>
+          <p style="margin: 0; font-size: 17px; line-height: 28px">[Lawyer-approved text: Stripe, Mux, Vercel, Neon, Resend and Google sign-in, and why.]</p>
+        </section>
+        <section style="display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 24px; line-height: 30px">How long we keep it</h2>
+          <p style="margin: 0; font-size: 17px; line-height: 28px">[Lawyer-approved text: retention periods, including invoices kept by Stripe for accounting.]</p>
+        </section>
+        <section style="display: flex; flex-direction: column; gap: 8px">
+          <h2 style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 24px; line-height: 30px">Your rights</h2>
+          <p style="margin: 0; font-size: 17px; line-height: 28px">You can download your data or delete your account at any time from Settings. [Lawyer-approved text: other rights and how to complain to the supervisory authority.]</p>
+        </section>
+        <section aria-labelledby="cookies-h" style="display: flex; flex-direction: column; gap: 12px">
+          <h2 id="cookies-h" style="margin: 0; font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 24px; line-height: 30px">Cookies</h2>
+          <p style="margin: 0; font-size: 17px; line-height: 28px">We only use cookies the site needs to work. We don't use advertising or tracking cookies, so there is no cookie banner.</p>
+          <div style="overflow-x: auto; border-radius: 20px; background: #ffffff">
+            <table style="width: 100%; border-collapse: collapse; font-size: 15px; text-align: left">
+              <thead><tr><th scope="col" style="padding: 12px 16px; font-size: 13px; color: #5b6478">Cookie</th><th scope="col" style="padding: 12px 16px; font-size: 13px; color: #5b6478">What it does</th><th scope="col" style="padding: 12px 16px; font-size: 13px; color: #5b6478">How long</th></tr></thead>
+              <tbody><tr><td style="padding: 12px 16px; border-top: 1px solid #1b23401f; font-family: ui-monospace, Menlo, monospace; font-size: 14px">authjs.session-token</td><td style="padding: 12px 16px; border-top: 1px solid #1b23401f">Keeps you signed in</td><td style="padding: 12px 16px; border-top: 1px solid #1b23401f">30 days</td></tr><tr><td style="padding: 12px 16px; border-top: 1px solid #1b23401f; font-family: ui-monospace, Menlo, monospace; font-size: 14px">authjs.csrf-token</td><td style="padding: 12px 16px; border-top: 1px solid #1b23401f">Protects the sign-in form</td><td style="padding: 12px 16px; border-top: 1px solid #1b23401f">Until you close the browser</td></tr><tr><td style="padding: 12px 16px; border-top: 1px solid #1b23401f; font-family: ui-monospace, Menlo, monospace; font-size: 14px">authjs.callback-url</td><td style="padding: 12px 16px; border-top: 1px solid #1b23401f">Returns you to the right page after sign-in</td><td style="padding: 12px 16px; border-top: 1px solid #1b23401f">Until you close the browser</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+    </article>
+  </main>
+  <footer style="border-top: 1px solid #1b23401f">
+    <div style="max-width: 1240px; margin: 0 auto; padding: 32px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; font-size: 14px; line-height: 20px">
+      <span style="font-family: Nunito, ui-rounded, system-ui, sans-serif; font-weight: 800; font-size: 22px; color: #1b2340">instik</span>
+      <nav aria-label="Legal" style="display: flex; flex-wrap: wrap; gap: 8px 24px">
+        <a href="Legal.dc.html" style="color: #1b2340">Privacy</a>
+        <a href="Legal.dc.html" style="color: #1b2340">Terms</a>
+        <a href="Legal.dc.html" style="color: #1b2340">Refunds and cancellation</a>
+        <a href="Legal.dc.html" style="color: #1b2340">Imprint and contact</a>
+      </nav>
+      <div style="flex-grow: 1"></div>
+      <span style="color: #5b6478">© 2026 Instik</span>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"draft":{"editor":"boolean","default":true},"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+  renderVals() { return { draft: this.props.draft ?? true }; }
+}
+</script>
+</body>
+</html>

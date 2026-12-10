@@ -1,14 +1,14 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RoadmapScreen } from "@/components/screens/RoadmapScreen";
-import { stageStates } from "@/lib/hours/stages";
+import { levelStates, type LevelNumber } from "@/lib/levels/rules";
 import { roadmapView } from "../../helpers/hours-fixtures";
 
 const mocks = vi.hoisted(() => ({ view: vi.fn() }));
 vi.mock("@/lib/session", () => ({
   requireProfile: async (code: string) => ({
     learner: { id: "u1", email: "a@example.com", name: null, image: null },
-    profile: { languageCode: code, stage: "FOLLOW_IT", minutesPerDay: 20 },
+    profile: { languageCode: code, level: 3, minutesPerDay: 20 },
   }),
 }));
 vi.mock("@/lib/hours/queries", () => ({ getRoadmapView: mocks.view }));
@@ -45,13 +45,13 @@ describe("Roadmap screen", () => {
     expect(screen.getByText("0h 0m")).toBeTruthy();
   });
 
-  it.each(["HEAR_IT", "FOLLOW_IT", "UNDERSTAND_IT", "JOIN_IN"] as const)("shows Done, You are here, Next and Later for %s", async (stage) => {
-    await renderScreen({ stage, states: stageStates(stage), nextStage: stage === "JOIN_IN" ? undefined : "JOIN_IN" });
+  it.each([1, 3, 5, 7] as LevelNumber[])("shows Done, You are here, Next and Later for stage %s", async (level) => {
+    await renderScreen({ level, states: levelStates(level), nextLevel: level === 7 ? undefined : ((level + 1) as LevelNumber) });
     const section = screen.getByRole("region", { name: "Roadmap" });
     const cards = within(section).getAllByRole("listitem");
-    expect(cards).toHaveLength(4);
+    expect(cards).toHaveLength(7);
     const labels = { done: "Done", here: "You are here", next: "Next", later: "Later" } as const;
-    stageStates(stage).forEach(({ state }, i) => expect(cards[i].textContent).toContain(labels[state]));
+    levelStates(level).forEach(({ state }, i) => expect(cards[i].textContent).toContain(`${labels[state]} · stage ${i + 1}`));
     expect(cards.filter((c) => c.getAttribute("aria-current") === "step")).toHaveLength(1);
   });
 
@@ -62,7 +62,7 @@ describe("Roadmap screen", () => {
 
   it("calls the hours to the next stage an estimate", async () => {
     await renderScreen({ moreHours: 87 });
-    expect(screen.getByText("About 87 more hours to Understand it (an estimate)")).toBeTruthy();
+    expect(screen.getByText("About 87 more hours to Get it (an estimate)")).toBeTruthy();
   });
 
   it("shows no number when the language has no estimate", async () => {

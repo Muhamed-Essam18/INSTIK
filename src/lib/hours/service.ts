@@ -7,13 +7,12 @@ import { decideDone } from "./goal";
 import { acceptInterval } from "./heartbeat";
 import { canAddMore, validateManualTime } from "./manual-time";
 import { dayToDate } from "./queries";
-import { advanceStage } from "./stages";
+import { advanceLevel, type LevelNumber } from "@/lib/levels/rules";
 import { hoursOf, todaySeconds, totalSeconds } from "./totals";
 import { clampPosition, isWatched } from "./watched";
 import { crossesThreshold } from "@/lib/earnings/counting";
 import { recordCountedViewIfCrossed, type Crossing } from "@/lib/earnings/record-view";
 import { getVideo } from "@/lib/content";
-import type { Stage } from "@/lib/learner/profile-rules";
 
 // The database side of honest hours. Callers (the server actions) have already parsed the input and taken the
 // learner from the session; every query here is filtered by that learner's id.
@@ -22,7 +21,7 @@ type Tx = Parameters<Parameters<PrismaClient["$transaction"]>[0]>[0];
 
 type LockedRow = {
   id: string;
-  stage: Stage;
+  level: number;
   countedUntil: Date | null;
   lateWindowStart: Date | null;
   lateSeconds: number;
@@ -32,11 +31,17 @@ type LockedRow = {
 
 async function lockProfile(tx: Tx, userId: string, languageCode: string): Promise<LockedRow | undefined> {
   const rows = await tx.$queryRaw<LockedRow[]>`
-    SELECT "id", "stage", "countedUntil", "lateWindowStart", "lateSeconds", "chimedHours", "minutesPerDay"
+    SELECT "id", "level", "countedUntil", "lateWindowStart", "lateSeconds", "chimedHours", "minutesPerDay"
     FROM "LearnerLanguage"
     WHERE "userId" = ${userId} AND "languageCode" = ${languageCode}
     FOR UPDATE`;
   return rows[0];
+}
+
+/** The language's level thresholds, or none (then nobody advances). Learner level only ever moves forward. */
+async function thresholdsIn(tx: Tx, languageCode: string): Promise<number[]> {
+  const rows = await tx.languageLevel.findMany({ where: { languageCode }, orderBy: { level: "asc" }, select: { minHours: true } });
+  return rows.length === 7 ? rows.map((r) => r.minHours) : [];
 }
 
 async function totalsIn(tx: Tx, userId: string, languageCode: string) {
@@ -84,7 +89,7 @@ export type HeartbeatInput = {
 };
 
 export type HeartbeatResult =
-  | { ok: true; accepted: number; totalSeconds: number; todaySeconds: number; today: string; stage: Stage; chime: boolean }
+  | { ok: true; accepted: number; totalSeconds: number; todaySeconds: number; today: string; level: LevelNumber; chime: boolean }
   | { ok: false; code: "no-profile" | "unknown-video" | "rejected" };
 
 export async function recordHeartbeat(input: HeartbeatInput): Promise<HeartbeatResult> {
@@ -153,7 +158,7 @@ export async function recordHeartbeat(input: HeartbeatInput): Promise<HeartbeatR
 
     const totals = await totalsIn(tx, input.userId, input.languageCode);
     const hours = hoursOf(totals.totalSeconds);
-    const stage = advanceStage(row.stage, hours, language.roadmap);
+    const level = advanceLevel(row.level as LevelNumber, hours, await thresholdsIn(tx, input.languageCode));
     const wholeHours = Math.floor(hours);
     const user = await tx.user.findUnique({ where: { id: input.userId }, select: { hourSound: true } });
     const crossed = wholeHours > row.chimedHours;
@@ -164,7 +169,7 @@ export async function recordHeartbeat(input: HeartbeatInput): Promise<HeartbeatR
         countedUntil: new Date(decision.countedUntil),
         lateWindowStart: decision.lateWindowStart === null ? null : new Date(decision.lateWindowStart),
         lateSeconds: decision.lateSeconds,
-        ...(stage !== row.stage ? { stage } : {}),
+        ...(level !== row.level ? { level } : {}),
         ...(crossed ? { chimedHours: wholeHours } : {}),
       },
     });
@@ -177,7 +182,7 @@ export async function recordHeartbeat(input: HeartbeatInput): Promise<HeartbeatR
       todaySeconds: await todaySecondsIn(tx, input.userId, input.languageCode, today),
       // The local day these seconds belong to, so the daily goal bar can tell a value from yesterday (spec 014).
       today,
-      stage,
+      level,
       chime: crossed && (user?.hourSound ?? false),
     };
   });
@@ -232,7 +237,7 @@ export async function endOfVideo(input: { userId: string; languageCode: string; 
 
 export type ManualInput = { userId: string; languageCode: string; minutes: number; day: string; timeZone: string; nowMs?: number };
 export type ManualResult =
-  | { ok: true; totalSeconds: number; stage: Stage }
+  | { ok: true; totalSeconds: number; level: LevelNumber }
   | { ok: false; code: "invalid-minutes" | "invalid-date" | "too-many" | "no-profile" };
 
 export async function addManualTime(input: ManualInput): Promise<ManualResult> {
@@ -255,15 +260,15 @@ export async function addManualTime(input: ManualInput): Promise<ManualResult> {
       data: { userId: input.userId, languageCode: input.languageCode, day: dayToDate(input.day), minutes: input.minutes },
     });
     const totals = await totalsIn(tx, input.userId, input.languageCode);
-    const stage = advanceStage(row.stage, hoursOf(totals.totalSeconds), language.roadmap);
-    if (stage !== row.stage) await tx.learnerLanguage.update({ where: { id: row.id }, data: { stage } });
-    return { ok: true, totalSeconds: totals.totalSeconds, stage };
+    const level = advanceLevel(row.level as LevelNumber, hoursOf(totals.totalSeconds), await thresholdsIn(tx, input.languageCode));
+    if (level !== row.level) await tx.learnerLanguage.update({ where: { id: row.id }, data: { level } });
+    return { ok: true, totalSeconds: totals.totalSeconds, level };
   });
 }
 
 export type RemoveResult = { ok: true; totalSeconds: number; languageCode: string } | { ok: false; code: "not-found" };
 
-/** Removes one of the learner's own added entries. The stage and the chimed hours are left exactly as they are. */
+/** Removes one of the learner's own added entries. The level and the chimed hours are left exactly as they are. */
 export async function removeManualTime(input: { userId: string; id: string }): Promise<RemoveResult> {
   return db().$transaction(async (tx): Promise<RemoveResult> => {
     const entry = await tx.manualTime.findFirst({ where: { id: input.id, userId: input.userId } });

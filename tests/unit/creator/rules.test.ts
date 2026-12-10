@@ -148,7 +148,7 @@ describe("what a creator may do", () => {
 });
 
 describe("submitProblems", () => {
-  const good = { title: "Visiting grandma", description: "We visit her.", proposedStage: "follow-it", topic: "family", languageCode: "arz" };
+  const good = { title: "Visiting grandma", description: "We visit her.", proposedLevel: 3, topic: "family", languageCode: "arz" };
   const ok = { checklist: CHECKLIST_ITEMS.map(() => true), hostComplete: true, uploadStarted: true, hasReadyFile: false };
 
   it("has six checklist items, the thumbnail line before the terms line", () => {
@@ -165,7 +165,7 @@ describe("submitProblems", () => {
     const fields = submitProblems({}, { checklist: [true, false, true, true, true, true], hostComplete: false, uploadStarted: false, hasReadyFile: false }).map(
       (p) => p.field,
     );
-    expect(fields).toEqual(["title", "description", "proposedStage", "topic", "languageCode", "checklist", "host", "upload"]);
+    expect(fields).toEqual(["title", "description", "proposedLevel", "topic", "languageCode", "checklist", "host", "upload"]);
   });
 
   it("limits the title to 120 and the description to 1,000 characters", () => {
@@ -176,7 +176,7 @@ describe("submitProblems", () => {
   });
 
   it("refuses a stage, topic or language that is not on the lists, and a language that is not open", () => {
-    expect(submitProblems({ ...good, proposedStage: "expert" }, ok).map((p) => p.field)).toEqual(["proposedStage"]);
+    expect(submitProblems({ ...good, proposedLevel: 9 }, ok).map((p) => p.field)).toEqual(["proposedLevel"]);
     expect(submitProblems({ ...good, topic: "cars" }, ok).map((p) => p.field)).toEqual(["topic"]);
     expect(submitProblems({ ...good, languageCode: "xx" }, ok).map((p) => p.field)).toEqual(["languageCode"]);
   });
@@ -199,7 +199,7 @@ describe("submitProblems", () => {
 
 describe("the thumbnail checklist item (spec 13)", () => {
   it("is part of the required list: five of six ticked is refused with the kind message, six passes", () => {
-    const good = { title: "Visiting grandma", description: "We visit her.", proposedStage: "follow-it", topic: "family", languageCode: "arz" };
+    const good = { title: "Visiting grandma", description: "We visit her.", proposedLevel: 3, topic: "family", languageCode: "arz" };
     const rest = { hostComplete: true, uploadStarted: true, hasReadyFile: false };
     const five = submitProblems(good, { ...rest, checklist: [true, true, true, true, true] });
     expect(five.map((p) => p.message)).toEqual(["Please tick every item in the list before you submit."]);

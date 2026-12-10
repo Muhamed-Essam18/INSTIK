@@ -7,7 +7,12 @@ import { parseCheckoutSession, sessionIdSchema } from "@/lib/billing/schemas";
 import { stripe } from "@/lib/billing/stripe";
 import { getFreshSubscription } from "@/lib/billing/subscription";
 import { pricingPath, settingsPath, signInPath } from "@/lib/routes";
+import { checkAndRecord, rateKey, tooManyMessage } from "@/lib/ratelimit";
 import { getLearner } from "@/lib/session";
+
+const tooMany = (retryAfterSeconds: number) =>
+  new Response(tooManyMessage(retryAfterSeconds), { status: 429, headers: { "Retry-After": String(retryAfterSeconds), "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+
 
 // GET /billing/return?session_id=cs_...: where Stripe Checkout sends the learner back. It asks Stripe what happened and
 // brings the subscription up to date right here, so access does not wait for the webhook (which still does the same job
@@ -21,6 +26,9 @@ export async function GET(request: NextRequest) {
   // Signed out: sign in and look at settings. (This address is not an allowed return address, and the webhook has done the work.)
   const learner = await getLearner();
   if (!learner) return go(signInPath(settingsPath()));
+
+  const limit = await checkAndRecord("billing-return", rateKey("user", learner.id));
+  if (!limit.ok) return tooMany(limit.retryAfterSeconds);
 
   const sessionId = sessionIdSchema.safeParse(request.nextUrl.searchParams.get("session_id"));
   if (!sessionId.success) return go(pricingPath());

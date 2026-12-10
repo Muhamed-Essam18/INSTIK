@@ -3,7 +3,7 @@ import { CHECKLIST_ITEMS } from "@/lib/creator/rules";
 import { blank, creator, learner, setupUpload, statusOf, type Rec } from "../../helpers/upload-memory";
 
 const ticked = CHECKLIST_ITEMS.map(() => true);
-const details = { title: "Taking the metro to work", description: "A trip.", proposedStage: "follow-it", topic: "daily-life" };
+const details = { title: "Taking the metro to work", description: "A trip.", proposedLevel: 3, topic: "daily-life" };
 const earlier = new Date("2026-11-12T09:00:00Z");
 
 const changes = (extra: Partial<Rec> = {}): Rec =>

@@ -16,7 +16,7 @@ export type VideoRecord = {
   slug: string;
   title: string;
   description: string | null;
-  proposedStage: string | null;
+  proposedLevel: number | null;
   topic: string | null;
   status: VideoStatusName;
   submittedAt: Date | null;
@@ -35,7 +35,7 @@ export type HostRecord = { id: string; languageCode: string; complete: boolean }
 export type DetailsInput = {
   title?: string | null;
   description?: string | null;
-  proposedStage?: string | null;
+  proposedLevel?: number | null;
   topic?: string | null;
 };
 
@@ -212,7 +212,7 @@ export function createUploadService(deps: Deps) {
     await deps.store.saveDetails(video.id, {
       title: input.details.title?.trim(),
       description: input.details.description?.trim(),
-      proposedStage: input.details.proposedStage,
+      proposedLevel: input.details.proposedLevel,
       topic: input.details.topic,
     });
     if (isDraftSlug(video.slug)) {

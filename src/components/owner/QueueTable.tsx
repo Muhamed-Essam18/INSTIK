@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { lengthLabel, shortDate, stageName } from "@/lib/review/format";
+import { lengthLabel, levelName, shortDate } from "@/lib/review/format";
 import type { QueueRow } from "@/lib/review/service";
 import { Thumbnail } from "@/components/thumbnails/Thumbnail";
 import { ownerReviewVideoPath } from "@/lib/routes";
@@ -33,7 +33,7 @@ export function QueueTable({ rows, list }: { rows: readonly QueueRow[]; list: "r
           <tr className="border-b border-hairline text-label text-slate">
             <th scope="col" className={th}>Video</th>
             <th scope="col" className={th}>Creator</th>
-            <th scope="col" className={th}>Stage</th>
+            <th scope="col" className={th}>Level</th>
             <th scope="col" className={th}>Length</th>
             <th scope="col" className={th}>{list === "waiting" ? "Changes asked" : "Submitted"}</th>
             <th scope="col" className={th}>Waiting</th>
@@ -55,7 +55,7 @@ export function QueueTable({ rows, list }: { rows: readonly QueueRow[]; list: "r
                   </Link>
                 </th>
                 <td className={td}>{row.creatorName}</td>
-                <td className={td}>{stageName(row.stage)}</td>
+                <td className={td}>{levelName(row.level)}</td>
                 <td className={td}>{lengthLabel(row.durationSeconds)}</td>
                 <td className={td}>{shortDate(row.submittedAt)}</td>
                 <td className={td}>{row.waiting}</td>

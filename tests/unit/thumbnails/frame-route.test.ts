@@ -20,7 +20,7 @@ const call = (id: string, query = "") =>
 
 function addVideo(slug: string, extra: Record<string, unknown> = {}) {
   const host = contentDb.state.hosts.find((h) => h.languageCode === code)!;
-  return contentDb.addVideo({ languageCode: code, slug, hostId: host.id, status: "APPROVED", playbackId: "pb123", durationSeconds: 60, access: "FREE", ...extra });
+  return contentDb.addVideo({ languageCode: code, slug, hostId: host.id, status: "APPROVED", playbackId: "pb123", durationSeconds: 60, ...extra });
 }
 
 beforeEach(() => {
@@ -39,7 +39,7 @@ describe("the frame route", () => {
   });
 
   it("signs the frame of an Approved full-access video", async () => {
-    const v = addVideo("full-one", { access: "FULL" });
+    const v = addVideo("full-one", { level: 3, levelOrder: 99 });
     const res = await call(v.id);
     expect(res.status).toBe(302);
     expect(res.headers.get("Location")).toContain("&token=");
@@ -64,6 +64,6 @@ describe("the frame route", () => {
     expect((await call("no-such-video")).status).toBe(404);
     expect((await call(addVideo("no-id", { playbackId: null }).id)).status).toBe(404);
     mocks.env.mockReturnValue({});
-    expect((await call(addVideo("no-key", { access: "FULL" }).id)).status).toBe(404);
+    expect((await call(addVideo("no-key", { level: 3, levelOrder: 99 }).id)).status).toBe(404);
   });
 });

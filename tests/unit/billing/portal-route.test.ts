@@ -9,6 +9,13 @@ const mocks = vi.hoisted(() => ({
   portalCreate: vi.fn(),
 }));
 
+// The rate limit has its own tests (tests/unit/ratelimit and tests/unit/security/rate-limited-endpoints.test.ts); here it always lets the request through.
+vi.mock("@/lib/ratelimit", () => ({
+  checkAndRecord: async () => ({ ok: true }),
+  rateKey: (kind: string, id: string) => `${kind}:${id}`,
+  tooManyMessage: () => "slow down",
+}));
+
 vi.mock("@/lib/billing/enabled", () => ({ billingEnabled: mocks.billingEnabled }));
 vi.mock("@/lib/session", () => ({ getLearner: mocks.getLearner }));
 vi.mock("@/lib/db", () => ({ db: () => ({ user: { findUnique: async () => ({ stripeCustomerId: await mocks.storedCustomerId() }) } }) }));

@@ -355,7 +355,7 @@ const dateToDay = (date: Date) => date.toISOString().slice(0, 10);
 type VideoRow = {
   id: string;
   title: string;
-  stage: string | null;
+  level: number | null;
   views: number;
   seconds: number;
   completion: number | null;
@@ -400,7 +400,7 @@ export const prismaDashboardStore: DashboardStore = {
     // One round trip: the creator's videos with this month's counted views, honest watch time, completion and فاهم؟ answers.
     const rows = await db().$queryRaw<VideoRow[]>`
       WITH mine AS (
-        SELECT v."id", v."languageCode", v."slug", v."title", v."stage", v."durationSeconds"
+        SELECT v."id", v."languageCode", v."slug", v."title", v."level", v."durationSeconds"
         FROM "Video" v JOIN "Host" h ON h."id" = v."hostId"
         WHERE h."userId" = ${creatorId} AND v."deletedAt" IS NULL
       ),
@@ -429,7 +429,7 @@ export const prismaDashboardStore: DashboardStore = {
           COUNT(*) FILTER (WHERE a."answer" = 'NOT_YET')::int AS "not_yet"
         FROM mine m JOIN "ComprehensionAnswer" a ON a."languageCode" = m."languageCode" AND a."videoSlug" = m."slug" GROUP BY m."id"
       )
-      SELECT m."id", m."title", m."stage",
+      SELECT m."id", m."title", m."level",
         COALESCE(views."views", 0) AS "views", COALESCE(watch."seconds", 0) AS "seconds", done."completion" AS "completion",
         COALESCE(ans."mostly", 0) AS "mostly", COALESCE(ans."some", 0) AS "some", COALESCE(ans."not_yet", 0) AS "not_yet"
       FROM mine m
@@ -439,7 +439,7 @@ export const prismaDashboardStore: DashboardStore = {
     return rows.map((r) => ({
       videoId: r.id,
       title: r.title,
-      stage: r.stage,
+      level: r.level,
       views: Number(r.views),
       watchSeconds: Number(r.seconds),
       completion: r.completion === null ? null : Number(r.completion),

@@ -48,8 +48,7 @@ const renderIt = (extra: Partial<Parameters<typeof ReviewWorkspace>[0]> = {}) =>
       videoId="v1"
       player={<div>player</div>}
       checks={none}
-      stage="hear-it"
-      access="FULL"
+      level={1}
       segments={[]}
       entries={{}}
       lang="arz"
@@ -65,14 +64,14 @@ const typeInto = (name: string | RegExp, value: string) => fireEvent.change(scre
 
 describe("the review workspace", () => {
   it("shows the five checklist items from the design, and the stage pre-filled from the proposal", () => {
-    renderIt({ stage: "follow-it" });
+    renderIt({ level: 3 });
     expect(screen.getAllByRole("checkbox")).toHaveLength(5);
     for (const text of [/The stage fits/, /Clear audio, no background music/, /A real person, real place/, /Nothing unsafe, offensive or off-brand/, /Transcript written and checked/]) {
       expect(screen.getByText(text)).toBeTruthy();
     }
-    expect((screen.getByLabelText("Stage") as HTMLSelectElement).value).toBe("follow-it");
-    expect((screen.getByLabelText(/Access/) as HTMLSelectElement).value).toBe("FULL");
-    expect(screen.getByText("Instik decides")).toBeTruthy();
+    expect((screen.getByLabelText("Stage") as HTMLSelectElement).value).toBe("3");
+    expect(screen.queryByLabelText(/Access/)).toBeNull(); // access is derived from the order, never set per video
+    expect(screen.getByText(/The first three videos of a stage are free/)).toBeTruthy();
   });
 
   it("saves a tick and says Saved", async () => {
@@ -91,13 +90,11 @@ describe("the review workspace", () => {
     expect((screen.getByLabelText(/Clear audio/) as HTMLInputElement).checked).toBe(false);
   });
 
-  it("saves stage and access on change", async () => {
+  it("saves the stage on change", async () => {
     actions.setClassification.mockResolvedValue({ ok: true });
     renderIt();
-    fireEvent.change(screen.getByLabelText("Stage"), { target: { value: "join-in" } });
-    await waitFor(() => expect(actions.setClassification).toHaveBeenCalledWith({ videoId: "v1", stage: "join-in", access: "FULL" }));
-    fireEvent.change(screen.getByLabelText(/Access/), { target: { value: "FREE" } });
-    await waitFor(() => expect(actions.setClassification).toHaveBeenLastCalledWith({ videoId: "v1", stage: "join-in", access: "FREE" }));
+    fireEvent.change(screen.getByLabelText("Stage"), { target: { value: "6" } });
+    await waitFor(() => expect(actions.setClassification).toHaveBeenCalledWith({ videoId: "v1", level: 6 }));
   });
 
   it("Arabic inputs carry dir=rtl and lang=arz, and every control is labelled and 44px or more", () => {

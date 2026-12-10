@@ -115,6 +115,7 @@ export function VideoPlayer({ playbackId, videoSlug, title, stageLabel, libraryH
           playsInline
           nohotkeys
           metadata={{ video_title: title }}
+          disableCookies
           onError={() => setFailed(true)}
           style={hideMuxControls}
           className="absolute inset-0 size-full"

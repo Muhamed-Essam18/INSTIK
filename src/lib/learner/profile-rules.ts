@@ -1,16 +1,6 @@
 import { isAvailable } from "@/lib/languages";
 import type { Language } from "@/lib/languages.schema";
-
-export const STAGES = ["HEAR_IT", "FOLLOW_IT", "UNDERSTAND_IT", "JOIN_IN"] as const;
-export type Stage = (typeof STAGES)[number];
-
-/** Learner-facing stage names. Internal content levels never appear in learner copy. */
-export const STAGE_NAMES: Record<Stage, string> = {
-  HEAR_IT: "Hear it",
-  FOLLOW_IT: "Follow it",
-  UNDERSTAND_IT: "Understand it",
-  JOIN_IN: "Join in",
-};
+import { SELF_LEVELS, isLevelNumber, type LevelNumber } from "@/lib/levels/rules";
 
 export const MINUTES = [10, 20, 30, 60] as const;
 export type Minutes = (typeof MINUTES)[number];
@@ -18,19 +8,15 @@ export type Minutes = (typeof MINUTES)[number];
 export const DEFAULT_MINUTES: Minutes = 20;
 export const DEFAULT_LEVEL = "none";
 
-/** What the learner says they know in onboarding, and the stage each answer starts them at. */
-export const LEVELS = [
-  { id: "none", stage: "HEAR_IT" },
-  { id: "few", stage: "HEAR_IT" },
-  { id: "slow", stage: "FOLLOW_IT" },
-  { id: "most", stage: "UNDERSTAND_IT" },
-] as const satisfies ReadonlyArray<{ id: string; stage: Stage }>;
+/** What the learner says they know in onboarding (the answers and the level each starts at live in levels/rules). */
+export const LEVELS = SELF_LEVELS;
 export type Level = (typeof LEVELS)[number]["id"];
 
-export type Profile = { languageCode: string; stage: Stage; minutesPerDay: number };
+export type Profile = { languageCode: string; level: LevelNumber; minutesPerDay: number };
 
-export function stageForLevel(level: Level): Stage {
-  return LEVELS.find((l) => l.id === level)!.stage;
+/** The level an onboarding answer starts a learner at (they are then placed by hours as they watch). */
+export function levelForSelf(answer: Level): LevelNumber {
+  return LEVELS.find((l) => l.id === answer)!.level;
 }
 
 export function isLevel(value: unknown): value is Level {
@@ -41,9 +27,7 @@ export function isValidMinutes(value: unknown): value is Minutes {
   return MINUTES.some((m) => m === value);
 }
 
-export function isValidStage(value: unknown): value is Stage {
-  return STAGES.some((s) => s === value);
-}
+export const isValidLevel = isLevelNumber;
 
 export type AddCheck = { ok: true } | { ok: false; reason: "unknown" | "unavailable" | "exists" };
 
@@ -63,13 +47,13 @@ export function canAddProfile(
 /** Changes one profile; every other profile is returned untouched (same object). */
 export function applyProfileChange(
   profiles: readonly Profile[],
-  change: { languageCode: string; stage?: Stage; minutesPerDay?: number },
+  change: { languageCode: string; level?: LevelNumber; minutesPerDay?: number },
 ): Profile[] {
   return profiles.map((p) =>
     p.languageCode === change.languageCode
       ? {
           ...p,
-          ...(change.stage !== undefined ? { stage: change.stage } : {}),
+          ...(change.level !== undefined ? { level: change.level } : {}),
           ...(change.minutesPerDay !== undefined ? { minutesPerDay: change.minutesPerDay } : {}),
         }
       : p,

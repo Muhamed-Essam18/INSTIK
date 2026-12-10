@@ -3,10 +3,9 @@
   "title": "A day at a wedding",
   "titleArabic": "يَوْم فِي فَرَح",
   "slug": "a-day-at-a-wedding",
-  "stage": "understand-it",
+  "level": 5,
   "topic": "culture",
   "host": "omar",
   "durationSeconds": 960,
-  "access": "full",
   "playbackId": "sample-playback-id-a-day-at-a-wedding"
 }

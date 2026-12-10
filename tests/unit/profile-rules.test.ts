@@ -7,9 +7,9 @@ import {
   applyProfileChange,
   canAddProfile,
   isValidMinutes,
-  isValidStage,
+  isValidLevel,
   languagesToOffer,
-  stageForLevel,
+  levelForSelf,
   watchAccess,
   type Profile,
 } from "@/lib/learner/profile-rules";
@@ -25,21 +25,23 @@ const spanish: Language = { ...base, code: "es", slug: "spanish", name: "Spanish
 const french: Language = { ...base, code: "fr", slug: "french", name: "French", script: "latin", status: "available" };
 const all = [arabic, spanish, french];
 
-const arz: Profile = { languageCode: "arz", stage: "HEAR_IT", minutesPerDay: 20 };
-const fr: Profile = { languageCode: "fr", stage: "FOLLOW_IT", minutesPerDay: 30 };
+const arz: Profile = { languageCode: "arz", level: 1, minutesPerDay: 20 };
+const fr: Profile = { languageCode: "fr", level: 3, minutesPerDay: 30 };
 
-describe("levels and stages", () => {
-  it("maps the onboarding levels to learner stages", () => {
-    expect(stageForLevel("none")).toBe("HEAR_IT");
-    expect(stageForLevel("few")).toBe("HEAR_IT");
-    expect(stageForLevel("slow")).toBe("FOLLOW_IT");
-    expect(stageForLevel("most")).toBe("UNDERSTAND_IT");
+describe("levels and onboarding answers", () => {
+  it("maps the onboarding answers to levels", () => {
+    expect(levelForSelf("none")).toBe(1);
+    expect(levelForSelf("few")).toBe(2);
+    expect(levelForSelf("slow")).toBe(3);
+    expect(levelForSelf("most")).toBe(4);
+    expect(levelForSelf("normal")).toBe(5);
   });
 
-  it("offers four levels and never Join in during onboarding", () => {
-    expect(LEVELS.map((l) => l.id)).toEqual(["none", "few", "slow", "most"]);
-    expect(LEVELS.some((l) => (l.stage as string) === "JOIN_IN")).toBe(false);
-    expect(isValidStage("JOIN_IN")).toBe(true);
+  it("offers five answers and never starts a learner above stage 5 (Understand it)", () => {
+    expect(LEVELS.map((l) => l.id)).toEqual(["none", "few", "slow", "most", "normal"]);
+    expect(Math.max(...LEVELS.map((l) => l.level))).toBe(5);
+    expect(isValidLevel(7)).toBe(true);
+    expect(isValidLevel(8)).toBe(false);
   });
 
   it("has the design's defaults", () => {
@@ -52,9 +54,9 @@ describe("levels and stages", () => {
     for (const m of [0, 15, 45, 90, -10, 20.5, "20", null, undefined]) expect(isValidMinutes(m)).toBe(false);
   });
 
-  it("accepts only the four stages", () => {
-    for (const s of ["HEAR_IT", "FOLLOW_IT", "UNDERSTAND_IT", "JOIN_IN"]) expect(isValidStage(s)).toBe(true);
-    for (const s of ["BEGINNER", "hear_it", "", null, 3]) expect(isValidStage(s)).toBe(false);
+  it("accepts only the seven levels", () => {
+    for (const l of [1, 2, 3, 4, 5, 6, 7]) expect(isValidLevel(l)).toBe(true);
+    for (const l of ["HEAR_IT", "BEGINNER", "", null, 0, 8, 3.5, "3"]) expect(isValidLevel(l)).toBe(false);
   });
 });
 
@@ -80,14 +82,14 @@ describe("applyProfileChange", () => {
   it("changes only the named profile", () => {
     const profiles = [arz, fr];
     const next = applyProfileChange(profiles, { languageCode: "fr", minutesPerDay: 60 });
-    expect(next[1]).toEqual({ languageCode: "fr", stage: "FOLLOW_IT", minutesPerDay: 60 });
+    expect(next[1]).toEqual({ languageCode: "fr", level: 3, minutesPerDay: 60 });
     expect(next[0]).toBe(arz);
     expect(profiles[1]).toBe(fr);
   });
 
-  it("changes stage and minutes together", () => {
-    const next = applyProfileChange([arz], { languageCode: "arz", stage: "JOIN_IN", minutesPerDay: 10 });
-    expect(next[0]).toEqual({ languageCode: "arz", stage: "JOIN_IN", minutesPerDay: 10 });
+  it("changes level and minutes together", () => {
+    const next = applyProfileChange([arz], { languageCode: "arz", level: 6, minutesPerDay: 10 });
+    expect(next[0]).toEqual({ languageCode: "arz", level: 6, minutesPerDay: 10 });
   });
 
   it("leaves everything alone when the language is not there", () => {
@@ -127,7 +129,7 @@ describe("watchAccess", () => {
 
   it("keeps the profile but says the language is on its way when it is no longer available", () => {
     expect(
-      watchAccess({ language: spanish, profile: { languageCode: "es", stage: "HEAR_IT", minutesPerDay: 20 } }),
+      watchAccess({ language: spanish, profile: { languageCode: "es", level: 1, minutesPerDay: 20 } }),
     ).toBe("language-unavailable");
   });
 });

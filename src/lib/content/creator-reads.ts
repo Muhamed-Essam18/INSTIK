@@ -1,5 +1,6 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
+import { accessForVideo } from "@/lib/access/store";
 import { db } from "@/lib/db";
 import type { Actor } from "@/lib/roles/actor";
 import { ForbiddenError } from "@/lib/roles/forbidden";
@@ -29,13 +30,12 @@ export type CreatorVideo = {
   languageCode: string;
   slug: string;
   title: string;
-  /** The final stage, set by the owner in review. Null until then. */
-  stage: string | null;
-  /** The stage the creator proposed. */
-  proposedStage: string | null;
+  /** The final level (1 to 7), set by the owner in review. Null until then. */
+  level: number | null;
+  /** The level the creator proposed. */
+  proposedLevel: number | null;
   topic: string | null;
   description: string | null;
-  access: "FREE" | "FULL";
   status: VideoStatusName;
   durationSeconds: number | null;
   hostSlug: string;
@@ -69,11 +69,10 @@ const videoSelect = {
   languageCode: true,
   slug: true,
   title: true,
-  stage: true,
-  proposedStage: true,
+  level: true,
+  proposedLevel: true,
   topic: true,
   description: true,
-  access: true,
   status: true,
   durationSeconds: true,
   createdAt: true,
@@ -110,11 +109,10 @@ const toCreatorVideo = (row: VideoRow): CreatorVideo => ({
   languageCode: row.languageCode,
   slug: row.slug,
   title: row.title,
-  stage: row.stage,
-  proposedStage: row.proposedStage,
+  level: row.level,
+  proposedLevel: row.proposedLevel,
   topic: row.topic,
   description: row.description,
-  access: row.access,
   status: row.status as VideoStatusName,
   durationSeconds: row.durationSeconds,
   hostSlug: row.host.slug,
@@ -182,9 +180,11 @@ export async function getOwnPlayback(
 ): Promise<{ playbackId: string; access: "FREE" | "FULL"; durationSeconds: number | null } | null> {
   const row = await db().video.findFirst({
     where: { id: videoId, ...visibleVideos(actor) },
-    select: { playbackId: true, access: true, durationSeconds: true },
+    select: { id: true, languageCode: true, playbackId: true, durationSeconds: true },
   });
-  return row?.playbackId ? { playbackId: row.playbackId, access: row.access, durationSeconds: row.durationSeconds } : null;
+  if (!row?.playbackId) return null;
+  const access = (await accessForVideo(row.languageCode, row.id)) === "free" ? "FREE" : "FULL";
+  return { playbackId: row.playbackId, access, durationSeconds: row.durationSeconds };
 }
 
 /**
@@ -194,12 +194,12 @@ export async function getOwnPlayback(
 export async function getOwnFrameUrl(actor: Actor, videoId: string, seconds?: number): Promise<string | null> {
   const row = await db().video.findFirst({
     where: { id: videoId, ...visibleVideos(actor) },
-    select: { playbackId: true, access: true, durationSeconds: true, thumbnailMoment: true },
+    select: { id: true, languageCode: true, playbackId: true, durationSeconds: true, thumbnailMoment: true },
   });
   if (!row) return null;
   return frameUrl({
     playbackId: row.playbackId,
-    access: row.access === "FREE" ? "free" : "full",
+    access: await accessForVideo(row.languageCode, row.id),
     durationSeconds: row.durationSeconds,
     thumbnailMoment: seconds ?? row.thumbnailMoment,
   });

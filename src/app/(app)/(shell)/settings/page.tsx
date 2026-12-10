@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { BillingNotice } from "@/components/billing/BillingNotice";
 import { PlanSection } from "@/components/billing/PlanSection";
 import { PageFallback } from "@/components/screens/PageFallback";
+import { DataSection } from "@/components/settings/DataSection";
 import { ProfileList } from "@/components/settings/ProfileList";
 import { hasFullAccess } from "@/lib/billing/access";
 import { billingEnabled } from "@/lib/billing/enabled";
@@ -12,7 +13,8 @@ import { changePlan } from "@/lib/billing/plan-actions";
 import { getFullAccess } from "@/lib/billing/subscription";
 import { getTimeZone, listProfiles } from "@/lib/learner/profiles";
 import { addLanguagePath, settingsPath } from "@/lib/routes";
-import { requireLearner } from "@/lib/session";
+import { getActor, requireLearner } from "@/lib/session";
+import { contactEmail } from "@/lib/site";
 
 export const metadata: Metadata = { title: "Settings · Instik", robots: { index: false } };
 
@@ -21,7 +23,8 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 /** Reads the session, so it renders behind a Suspense boundary. */
 async function SettingsContent({ searchParams }: { searchParams: SearchParams }) {
   const learner = await requireLearner(settingsPath());
-  const [profiles, { subscription, manual, full }, timeZone, query] = await Promise.all([
+  const [actor, profiles, { subscription, manual, full }, timeZone, query] = await Promise.all([
+    getActor(),
     listProfiles(learner.id),
     getFullAccess(learner.id),
     getTimeZone(learner.id),
@@ -65,6 +68,7 @@ async function SettingsContent({ searchParams }: { searchParams: SearchParams })
           Add a language
         </Link>
       </section>
+      <DataSection canDelete={actor?.role === "learner"} contactEmail={contactEmail()} hasSubscription={subscription !== null} />
     </div>
   );
 }

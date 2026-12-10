@@ -46,7 +46,7 @@ describe("brand copy in the hours screens", () => {
   it("never shows a stage estimate without calling it an estimate", () => {
     const copy = readFileSync("src/lib/hours/copy.ts", "utf8");
     expect(copy).toContain("(an estimate)");
-    const stageList = readFileSync("src/components/roadmap/StageList.tsx", "utf8");
+    const stageList = readFileSync("src/components/roadmap/LevelList.tsx", "utf8");
     expect(strip(stageList)).not.toMatch(/more hours/i); // the wording lives in copy.ts only
   });
 

@@ -9,20 +9,20 @@ const owner: Actor = { id: "boss", email: "boss@x.com", name: "Boss", role: "own
 const creator: Actor = { id: "ann", email: "ann@x.com", name: "Ann", role: "creator" };
 const pausedCreator: Actor = { ...creator, paused: true };
 const learner: Actor = { id: "lea", email: "lea@x.com", name: null, role: "learner" };
-const food = { stage: "follow-it", topic: "food", text: "Cooking at home, ordering street food." };
+const food = { level: 3, topic: "food", text: "Cooking at home, ordering street food." };
 
 describe("createRequest", () => {
   it("saves a request with stage, topic and text, open, with who posted it and when", async () => {
     const t = setupRequests();
     expect(await t.service.createRequest(owner, { ...food, text: "  Cooking at home.  " })).toEqual({ ok: true });
     expect(t.state.rows).toHaveLength(1);
-    expect(t.state.rows[0]).toMatchObject({ stage: "follow-it", topic: "food", text: "Cooking at home.", status: "OPEN", createdById: "boss", closedAt: null });
+    expect(t.state.rows[0]).toMatchObject({ level: 3, topic: "food", text: "Cooking at home.", status: "OPEN", createdById: "boss", closedAt: null });
     expect(t.state.rows[0].createdAt).toEqual(new Date("2026-11-18T10:00:00Z"));
   });
 
   it("needs a stage and a topic from the site's own lists", async () => {
     const t = setupRequests();
-    expect(await t.service.createRequest(owner, { ...food, stage: "superbeginner" })).toEqual({ ok: false, reason: "stage" });
+    expect(await t.service.createRequest(owner, { ...food, level: 9 })).toEqual({ ok: false, reason: "level" });
     expect(await t.service.createRequest(owner, { ...food, topic: "cats" })).toEqual({ ok: false, reason: "topic" });
     expect(t.state.rows).toHaveLength(0);
   });
@@ -42,8 +42,8 @@ describe("editRequest and closeRequest", () => {
     const t = setupRequests();
     await t.service.createRequest(owner, food);
     const id = t.state.rows[0].id;
-    expect(await t.service.editRequest(owner, { id, stage: "hear-it", topic: "family", text: "Introducing your family." })).toEqual({ ok: true });
-    expect(t.state.rows[0]).toMatchObject({ stage: "hear-it", topic: "family", text: "Introducing your family.", status: "OPEN" });
+    expect(await t.service.editRequest(owner, { id, level: 1, topic: "family", text: "Introducing your family." })).toEqual({ ok: true });
+    expect(t.state.rows[0]).toMatchObject({ level: 1, topic: "family", text: "Introducing your family.", status: "OPEN" });
   });
 
   it("refuses to edit a closed request, an unknown one, or with bad input", async () => {
@@ -104,7 +104,7 @@ describe("what creators and owners see", () => {
   it("shows at most 100 requests to the owner", async () => {
     const t = setupRequests();
     for (let i = 0; i < 105; i += 1) {
-      t.state.rows.push({ id: `x${i}`, stage: "hear-it", topic: "food", text: `T${i}`, status: "CLOSED", createdAt: new Date(Date.UTC(2026, 0, 1, 0, i)), closedAt: null, createdById: "boss" });
+      t.state.rows.push({ id: `x${i}`, level: 1, topic: "food", text: `T${i}`, status: "CLOSED", createdAt: new Date(Date.UTC(2026, 0, 1, 0, i)), closedAt: null, createdById: "boss" });
     }
     expect(await t.service.listAllRequests(owner)).toHaveLength(100);
   });

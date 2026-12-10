@@ -1,16 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { getUpNext } from "@/lib/content/upnext";
 
-const v = (slug: string, stage: string) => ({ slug, stage });
+const v = (slug: string, level: number) => ({ slug, level });
 const all = [
-  v("a1", "hear-it"),
-  v("a2", "hear-it"),
-  v("b1", "follow-it"),
-  v("b2", "follow-it"),
-  v("b3", "follow-it"),
-  v("b4", "follow-it"),
-  v("b5", "follow-it"),
-  v("c1", "understand-it"),
+  v("a1", 1),
+  v("a2", 1),
+  v("b1", 3),
+  v("b2", 3),
+  v("b3", 3),
+  v("b4", 3),
+  v("b5", 3),
+  v("c1", 5),
 ];
 const slugs = (list: { slug: string }[]) => list.map((x) => x.slug);
 
@@ -18,7 +18,7 @@ describe("getUpNext", () => {
   it("returns only videos at the same stage, never the current one", () => {
     const result = getUpNext(all, "b2");
     expect(slugs(result)).not.toContain("b2");
-    expect(result.every((x) => x.stage === "follow-it")).toBe(true);
+    expect(result.every((x) => x.level === 3)).toBe(true);
   });
 
   it("starts after the current video in library order and wraps around, at most three", () => {

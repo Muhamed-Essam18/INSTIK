@@ -1,6 +1,6 @@
 import type { DoneView, RoadmapView } from "@/lib/hours/queries";
 import { buildRhythm } from "@/lib/hours/rhythm";
-import { stageStates } from "@/lib/hours/stages";
+import { levelStates } from "@/lib/levels/rules";
 
 /** A plausible Roadmap view for tests; override what a test cares about. */
 export function roadmapView(over: Partial<RoadmapView> = {}): RoadmapView {
@@ -13,11 +13,12 @@ export function roadmapView(over: Partial<RoadmapView> = {}): RoadmapView {
     todaySeconds: 0,
     videosToday: 0,
     languageName: "Egyptian Arabic",
-    stage: "FOLLOW_IT",
-    states: stageStates("FOLLOW_IT"),
+    level: 3,
+    states: levelStates(3),
+    thresholds: [0, 40, 120, 240, 480, 800, 1200],
     progress: 0.38,
     moreHours: 87,
-    nextStage: "UNDERSTAND_IT",
+    nextLevel: 4,
     hasEstimates: true,
     rhythm: buildRhythm({ today: "2026-11-11", secondsByDay: { "2026-11-09": 900, "2026-11-10": 1200 }, addedMinutesByDay: { "2026-11-03": 160 } }),
     rhythmRange: "3m",

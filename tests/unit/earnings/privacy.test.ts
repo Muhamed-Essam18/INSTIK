@@ -29,7 +29,7 @@ describe("the creator dashboard", () => {
     const t = setupEarnings({
       now: "2026-11-11T12:00:00Z",
       dashboard: {
-        videos: [{ id: "v1", creatorId: "ann", title: "At the café", stage: "follow-it", status: "APPROVED", duration: 600 }],
+        videos: [{ id: "v1", creatorId: "ann", title: "At the café", level: 3, status: "APPROVED", duration: 600 }],
         counted: [{ creatorId: "ann", userId: "secret-learner-id", videoId: "v1", warsawDay: "2026-11-03", month: "2026-11" }],
         watch: [{ videoId: "v1", userId: "secret-learner-id", day: "2026-11-03", seconds: 100 }],
         progress: [{ videoId: "v1", userId: "secret-learner-id", position: 100 }],

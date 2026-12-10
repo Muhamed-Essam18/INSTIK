@@ -4,11 +4,10 @@ import { glossarySchema, hostSchema, videoSchema } from "@/lib/content/schema";
 const video = {
   title: "At the café",
   slug: "at-the-cafe",
-  stage: "follow-it",
+  level: 3,
   topic: "food",
   host: "salma",
   durationSeconds: 520,
-  access: "free",
   playbackId: "abc",
 };
 const host = { slug: "salma", name: "Salma", nameArabic: "سلمى", story: "Hi", topics: ["Food"], order: 1 };
@@ -25,11 +24,13 @@ describe("videoSchema", () => {
   it.each([
     ["title", ""],
     ["slug", "Bad Slug"],
-    ["stage", "beginner"],
+    ["level", 0],
+    ["level", 8],
+    ["level", "beginner"],
     ["topic", "sport"],
     ["durationSeconds", 0],
     ["durationSeconds", 1.5],
-    ["access", "paid"],
+    ["access", "free"],
     ["playbackId", ""],
   ])("rejects %s = %j", (key, value) => {
     expect(videoSchema.safeParse({ ...video, [key]: value }).success).toBe(false);
@@ -48,10 +49,10 @@ describe("videoSchema", () => {
     expect(videoSchema.safeParse({ ...video, level: "beginner" }).success).toBe(false);
   });
 
-  it("lists allowed values for stage, topic and access", () => {
-    expect(messageOf(videoSchema.safeParse({ ...video, stage: "x" }))).toContain("hear-it");
+  it("lists allowed values for level and topic, and refuses a per-video access flag", () => {
+    expect(messageOf(videoSchema.safeParse({ ...video, level: 9 }))).toContain("1 to 7");
     expect(messageOf(videoSchema.safeParse({ ...video, topic: "x" }))).toContain("getting-around");
-    expect(messageOf(videoSchema.safeParse({ ...video, access: "x" }))).toContain("full");
+    expect(videoSchema.safeParse({ ...video, access: "free" }).success).toBe(false);
   });
 });
 

@@ -1,12 +1,12 @@
 import { AnswerBar } from "@/components/creator/AnswerBar";
 import type { VideoStat } from "@/lib/earnings/dashboard-data";
 import { formatHours, formatShare } from "@/lib/earnings/format";
-import { stages, type StageSlug } from "@/lib/content/taxonomy";
+import { isLevelNumber, levelName as nameOf } from "@/lib/levels/rules";
 
 const th = "px-space-4 py-space-3 font-semibold";
 const td = "px-space-4 py-space-3 align-middle";
 
-const stageName = (slug: string | null) => (slug ? (stages.find((s) => s.slug === (slug as StageSlug))?.label ?? "") : "");
+const levelName = (level: number | null) => (isLevelNumber(level) ? nameOf(level) : "");
 
 /** The creator's own most-counted videos this month (at most five), each with its فاهم؟ answers and the colours explained in words. */
 export function TopVideos({ videos }: { videos: readonly VideoStat[] }) {
@@ -54,7 +54,7 @@ export function TopVideos({ videos }: { videos: readonly VideoStat[] }) {
                   <th scope="row" className={`${td} font-semibold`}>
                     {v.title.trim() || "Untitled video"}
                   </th>
-                  <td className={td}>{stageName(v.stage)}</td>
+                  <td className={td}>{levelName(v.level)}</td>
                   <td className={td}>{v.views.toLocaleString("en-GB")}</td>
                   <td className={td}>{formatHours(v.watchSeconds)}</td>
                   <td className={td}>{v.completion === null ? "—" : formatShare(v.completion)}</td>

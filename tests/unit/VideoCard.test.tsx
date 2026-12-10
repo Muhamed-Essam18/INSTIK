@@ -8,8 +8,8 @@ afterEach(cleanup);
 const video: LibraryVideo = {
   slug: "at-the-cafe",
   title: "At the café",
-  stage: "follow-it",
-  stageLabel: "Follow it",
+  level: 3,
+  levelName: "Follow it",
   topic: "food",
   minutes: 8,
   hostName: "Salma",

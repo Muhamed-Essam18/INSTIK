@@ -23,7 +23,7 @@ beforeEach(() => {
   const annHost = contentDb.addHost({ languageCode: code, slug: "ann", name: "Ann", userId: "user-ann" });
   const benHost = contentDb.addHost({ languageCode: code, slug: "ben", name: "Ben", userId: "user-ben" });
   const mk = (slug: string, hostId: string) =>
-    contentDb.addVideo({ languageCode: code, slug, hostId, status: "IN_REVIEW", proposedStage: "hear-it", stage: null, topic: "food", durationSeconds: 120, playbackId: "pb", title: slug });
+    contentDb.addVideo({ languageCode: code, slug, hostId, status: "IN_REVIEW", proposedLevel: 1, level: null, topic: "food", durationSeconds: 120, playbackId: "pb", title: slug });
   const a = mk("ann-one", annHost.id);
   const a2 = mk("ann-two", annHost.id);
   const b = mk("ben-one", benHost.id);
@@ -56,6 +56,6 @@ describe("a decision as the creator sees it", () => {
     const live = (await listOwnVideos(ann)).find((v) => v.id === ids.annOther)!;
     expect(live.status).toBe("APPROVED");
     expect(live.latestNote).toBeNull();
-    expect(live.stage).toBe("hear-it");
+    expect(live.level).toBe(1);
   });
 });

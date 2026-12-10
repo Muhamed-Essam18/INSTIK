@@ -23,7 +23,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/lib/session", () => ({
   requireProfile: async (code: string) => ({
     learner: { id: "u1", email: "a@example.com", name: null, image: null },
-    profile: { languageCode: code, stage: "HEAR_IT", minutesPerDay: 20 },
+    profile: { languageCode: code, level: 1, minutesPerDay: 20 },
   }),
 }));
 vi.mock("@/lib/billing/subscription", () => ({
@@ -60,7 +60,7 @@ vi.mock("@/components/watch/UpNext", () => ({ UpNext: () => null }));
 import { WatchScreen } from "@/components/screens/WatchScreen";
 
 const slug = "arabic-egyptian";
-const full = (await getVideo(slug, "a-day-at-a-wedding"))!;
+const full = (await getVideo(slug, "taking-a-microbus"))!;
 const free = (await getVideo(slug, "at-the-cafe"))!;
 const tokens = { playback: "TOKEN-V", thumbnail: "TOKEN-T", storyboard: "TOKEN-S" };
 const params = (video: string) => Promise.resolve({ language: slug, video });

@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { normalizeForSearch } from "@/lib/text/normalize";
 import { filterVideos, type LibraryVideo } from "@/lib/content/search";
 
-function make(slug: string, title: string, titleArabic: string, stage: LibraryVideo["stage"], topic: LibraryVideo["topic"], host: string, hostAr: string): LibraryVideo {
+function make(slug: string, title: string, titleArabic: string, level: LibraryVideo["level"], topic: LibraryVideo["topic"], host: string, hostAr: string): LibraryVideo {
   return {
     slug,
     title,
-    stage,
-    stageLabel: stage,
+    level,
+    levelName: String(level),
     topic,
     minutes: 5,
     hostName: host,
@@ -19,12 +19,12 @@ function make(slug: string, title: string, titleArabic: string, stage: LibraryVi
 }
 
 const videos = [
-  make("cafe", "At the café", "في الكَافِيه", "follow-it", "food", "Salma", "سلمى"),
-  make("family", "My family", "أُسْرَتِي", "hear-it", "family", "Salma", "سلمى"),
-  make("microbus", "Taking a microbus", "رُكُوب المِيكْروباص", "follow-it", "getting-around", "Omar", "عمر"),
+  make("cafe", "At the café", "في الكَافِيه", 3, "food", "Salma", "سلمى"),
+  make("family", "My family", "أُسْرَتِي", 1, "family", "Salma", "سلمى"),
+  make("microbus", "Taking a microbus", "رُكُوب المِيكْروباص", 3, "getting-around", "Omar", "عمر"),
 ];
 
-const base = { stage: "follow-it" as const, topic: null, query: "" };
+const base = { level: 3 as const, topic: null, query: "" };
 const slugs = (list: LibraryVideo[]) => list.map((v) => v.slug);
 
 describe("filterVideos", () => {

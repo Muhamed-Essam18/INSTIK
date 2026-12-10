@@ -17,7 +17,7 @@ const videoSelect = {
   slug: true,
   title: true,
   description: true,
-  proposedStage: true,
+  proposedLevel: true,
   topic: true,
   status: true,
   submittedAt: true,
@@ -90,7 +90,7 @@ export const prismaUploadStore: UploadStore = {
         hostId: host.id,
         title: details.title?.trim() ?? "",
         description: details.description?.trim() || null,
-        proposedStage: details.proposedStage || null,
+        proposedLevel: details.proposedLevel ?? null,
         topic: details.topic || null,
         status: "DRAFT",
       },
@@ -105,7 +105,7 @@ export const prismaUploadStore: UploadStore = {
       data: {
         ...(details.title !== undefined ? { title: details.title?.trim() ?? "" } : {}),
         ...(details.description !== undefined ? { description: details.description?.trim() || null } : {}),
-        ...(details.proposedStage !== undefined ? { proposedStage: details.proposedStage || null } : {}),
+        ...(details.proposedLevel !== undefined ? { proposedLevel: details.proposedLevel ?? null } : {}),
         ...(details.topic !== undefined ? { topic: details.topic || null } : {}),
       },
     });

@@ -66,14 +66,15 @@ describe("OnboardingFlow", () => {
     expect(stored().language).toBe("arz");
   });
 
-  it("shows the four levels with their learner stage and preselects the first", () => {
+  it("shows the five answers with their stage names and preselects the first", () => {
     renderFlow();
     fireEvent.click(screen.getByRole("radio", { name: /Egyptian Arabic/ }));
     const group = screen.getByRole("radiogroup", { name: "Your level" });
-    expect(group.querySelectorAll('[role="radio"]')).toHaveLength(4);
+    expect(group.querySelectorAll('[role="radio"]')).toHaveLength(5);
     expect(screen.getByRole("radio", { name: /None at all/ }).getAttribute("aria-checked")).toBe("true");
     expect(screen.getByRole("radio", { name: /slow, simple talk/ }).textContent).toContain("Follow it");
-    expect(screen.getByRole("radio", { name: /everyday talk/ }).textContent).toContain("Understand it");
+    expect(screen.getByRole("radio", { name: /everyday talk/ }).textContent).toContain("Get it");
+    expect(screen.getByRole("radio", { name: /normal speed/ }).textContent).toContain("Understand it");
     expect(document.body.textContent).not.toMatch(/Superbeginner|Beginner|Intermediate|Advanced/);
   });
 

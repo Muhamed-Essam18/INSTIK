@@ -5,10 +5,9 @@ const videoRow = {
   slug: "at-the-cafe",
   title: "At the café",
   titleArabic: "في الكَافِيه",
-  stage: "follow-it",
+  level: 3,
   topic: "food",
   durationSeconds: 520,
-  access: "FREE" as const,
   playbackId: "pb-1",
   sample: true,
   host: { slug: "salma" },
@@ -16,12 +15,12 @@ const videoRow = {
 
 describe("toVideo", () => {
   it("maps a row to the shape the learner site uses", () => {
-    expect(toVideo(videoRow)).toEqual({
+    expect(toVideo(videoRow, "free")).toEqual({
       sample: true,
       title: "At the café",
       titleArabic: "في الكَافِيه",
       slug: "at-the-cafe",
-      stage: "follow-it",
+      level: 3,
       topic: "food",
       host: "salma",
       durationSeconds: 520,
@@ -30,8 +29,8 @@ describe("toVideo", () => {
     });
   });
 
-  it("maps FULL to full and leaves out empty optional fields", () => {
-    const video = toVideo({ ...videoRow, access: "FULL", titleArabic: null, playbackId: null, sample: false });
+  it("uses the derived access and leaves out empty optional fields", () => {
+    const video = toVideo({ ...videoRow, titleArabic: null, playbackId: null, sample: false }, "full");
     expect(video.access).toBe("full");
     expect(video).not.toHaveProperty("titleArabic");
     expect(video).not.toHaveProperty("playbackId");
@@ -41,16 +40,16 @@ describe("toVideo", () => {
 
 describe("toVideoOrNull", () => {
   it("maps a complete row like toVideo", () => {
-    expect(toVideoOrNull(videoRow)).toEqual(toVideo(videoRow));
+    expect(toVideoOrNull(videoRow, "free")).toEqual(toVideo(videoRow, "free"));
   });
 
   it.each([
-    ["stage", { stage: null }],
+    ["level", { level: null }],
     ["topic", { topic: null }],
     ["length", { durationSeconds: null }],
   ])("skips and logs a row without a %s", (_name, missing) => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(toVideoOrNull({ ...videoRow, ...missing })).toBeNull();
+    expect(toVideoOrNull({ ...videoRow, ...missing }, "free")).toBeNull();
     expect(log).toHaveBeenCalledWith(expect.stringContaining("hidden"), { slug: "at-the-cafe" });
     log.mockRestore();
   });

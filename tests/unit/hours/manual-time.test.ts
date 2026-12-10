@@ -63,15 +63,15 @@ describe("manualTimeSchema", () => {
 });
 
 describe("applyRemoval (FR-009b)", () => {
-  it("lowers the total but keeps the stage and the chimed hours", () => {
-    const result = applyRemoval({ stage: "FOLLOW_IT", chimedHours: 3, watchedSeconds: 7200, addedMinutes: 120 }, 90);
-    expect(result.stage).toBe("FOLLOW_IT");
+  it("lowers the total but keeps the level and the chimed hours", () => {
+    const result = applyRemoval({ level: 3, chimedHours: 3, watchedSeconds: 7200, addedMinutes: 120 }, 90);
+    expect(result.level).toBe(3);
     expect(result.chimedHours).toBe(3);
     expect(result.addedMinutes).toBe(30);
     expect(result.totalSeconds).toBe(7200 + 30 * 60);
   });
 
   it("never goes below zero added minutes", () => {
-    expect(applyRemoval({ stage: "HEAR_IT", chimedHours: 0, watchedSeconds: 0, addedMinutes: 10 }, 50).totalSeconds).toBe(0);
+    expect(applyRemoval({ level: 1, chimedHours: 0, watchedSeconds: 0, addedMinutes: 10 }, 50).totalSeconds).toBe(0);
   });
 });

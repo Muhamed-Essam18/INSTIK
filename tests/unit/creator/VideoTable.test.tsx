@@ -14,11 +14,10 @@ const day = (d: string) => new Date(`2026-${d}T10:00:00Z`);
 const video = (extra: Partial<CreatorVideo> & Pick<CreatorVideo, "id" | "title" | "status">): CreatorVideo => ({
   languageCode: "arz",
   slug: extra.id,
-  stage: null,
-  proposedStage: "follow-it",
+  level: null,
+  proposedLevel: 3,
   topic: "family",
   description: null,
-  access: "FULL",
   durationSeconds: null,
   hostSlug: "salma",
   createdAt: day("11-01"),
@@ -44,9 +43,9 @@ const video = (extra: Partial<CreatorVideo> & Pick<CreatorVideo, "id" | "title" 
 const videos: CreatorVideo[] = [
   video({ id: "a", title: "Visiting grandma on Friday", status: "PROCESSING", updatedAt: new Date("2026-11-13T09:00:00Z") }),
   video({ id: "b", title: "Taking the metro to work", status: "CHANGES_REQUESTED", updatedAt: day("11-12"), latestNote: "The audio is quiet from 2:10 to 3:40 because of the street noise and we would like it again" }),
-  video({ id: "c", title: "Bargaining at the market", status: "IN_REVIEW", updatedAt: day("11-10"), proposedStage: "understand-it", latestNote: "Transcript being written" }),
-  video({ id: "d", title: "A rainy day in Alexandria", status: "IN_REVIEW", updatedAt: day("11-09"), proposedStage: "hear-it" }),
-  video({ id: "e", title: "At the café", status: "APPROVED", updatedAt: day("10-02"), stage: "follow-it" }),
+  video({ id: "c", title: "Bargaining at the market", status: "IN_REVIEW", updatedAt: day("11-10"), proposedLevel: 5, latestNote: "Transcript being written" }),
+  video({ id: "d", title: "A rainy day in Alexandria", status: "IN_REVIEW", updatedAt: day("11-09"), proposedLevel: 1 }),
+  video({ id: "e", title: "At the café", status: "APPROVED", updatedAt: day("10-02"), level: 3 }),
   video({ id: "f", title: "Ordering koshary", status: "DRAFT", updatedAt: day("11-08") }),
   video({ id: "g", title: "Ready one", status: "PROCESSING", assetReadyAt: day("11-07"), updatedAt: day("11-07") }),
   video({ id: "h", title: "Not for learners", status: "REJECTED", updatedAt: day("09-01"), latestNote: "Not a fit" }),
@@ -91,9 +90,9 @@ describe("the rows", () => {
   });
 
   it("shows the proposed stage, else the final one, and a dash when there is neither", () => {
-    const rows = rowsFor([video({ id: "p", title: "P", status: "DRAFT", proposedStage: null, stage: "hear-it" }), video({ id: "q", title: "Q", status: "DRAFT", proposedStage: null })], "all", now);
-    expect(rows.find((r) => r.id === "p")!.stage).toBe("Hear it");
-    expect(rows.find((r) => r.id === "q")!.stage).toBeNull();
+    const rows = rowsFor([video({ id: "p", title: "P", status: "DRAFT", proposedLevel: null, level: 1 }), video({ id: "q", title: "Q", status: "DRAFT", proposedLevel: null })], "all", now);
+    expect(rows.find((r) => r.id === "p")!.level).toBe("Hear it");
+    expect(rows.find((r) => r.id === "q")!.level).toBeNull();
   });
 
   it("calls an untitled draft Untitled video", () => {

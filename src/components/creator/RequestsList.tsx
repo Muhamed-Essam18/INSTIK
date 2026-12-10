@@ -1,7 +1,8 @@
 import type { RequestView } from "@/lib/earnings/dashboard-data";
-import { stages, topics, type StageSlug, type TopicSlug } from "@/lib/content/taxonomy";
+import { topics, type TopicSlug } from "@/lib/content/taxonomy";
+import { isLevelNumber, levelName as nameOf } from "@/lib/levels/rules";
 
-const stageName = (slug: string) => stages.find((s) => s.slug === (slug as StageSlug))?.label ?? slug;
+const levelName = (level: number) => (isLevelNumber(level) ? nameOf(level) : String(level));
 const topicName = (slug: string) => topics.find((t) => t.slug === (slug as TopicSlug))?.label ?? slug;
 
 /** What the owners would like creators to make next. The list ends: the newest open requests only. */
@@ -20,7 +21,7 @@ export function RequestsList({ requests }: { requests: readonly RequestView[] })
             {requests.map((r) => (
               <li key={r.id} className="rounded-md bg-cream px-space-4 py-space-3">
                 <strong>
-                  {stageName(r.stage)} · {topicName(r.topic)}
+                  {levelName(r.level)} · {topicName(r.topic)}
                 </strong>
                 <br />
                 <span className="text-label font-normal text-slate">{r.text}</span>

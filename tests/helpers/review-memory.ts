@@ -26,9 +26,8 @@ export const video = (extra: Partial<Vid> & Pick<Vid, "id">): Vid => ({
   title: `Video ${extra.id}`,
   topic: "daily-life",
   status: "IN_REVIEW",
-  stage: null,
-  proposedStage: "hear-it",
-  access: "FULL",
+  level: null,
+  proposedLevel: 1,
   durationSeconds: 120,
   playbackId: "pb",
   checks: { stageFits: false, audio: false, realPeople: false, safe: false, transcript: false },
@@ -88,7 +87,7 @@ export function setupReview(
     },
     listSegments: async (id) => segs(id).map((s) => ({ ...s })),
     setChecks: async (id, checks) => void (state.videos.get(id)!.checks = { ...checks }),
-    setClassification: async (id, { stage, access }) => void Object.assign(state.videos.get(id)!, { stage, access }),
+    setClassification: async (id, { level }) => void Object.assign(state.videos.get(id)!, { level }),
     insertSegment: async (id, input, position) => {
       const row: SegmentRecord = { id: nextId("seg"), position, revision: 0, ...input };
       state.segments.set(id, [...segs(id), row]);
@@ -172,8 +171,8 @@ export function setupReview(
         id: v.id,
         title: v.title,
         creatorName: v.creatorName,
-        stage: v.stage,
-        proposedStage: v.proposedStage,
+        level: v.level,
+        proposedLevel: v.proposedLevel,
         durationSeconds: v.durationSeconds,
         segmentCount: segs(v.id).length,
         since: newest(v.id, status) ?? new Date(0),

@@ -8,7 +8,7 @@ afterEach(cleanup);
 
 const row = (extra: Partial<QueueRow> & Pick<QueueRow, "id" | "title">): QueueRow => ({
   creatorName: "Salma",
-  stage: "hear-it",
+  level: 1,
   durationSeconds: 362,
   submittedAt: new Date("2026-11-09T10:00:00Z"),
   waiting: "4 days",
@@ -40,7 +40,7 @@ describe("QueueTable", () => {
       <QueueTable
         rows={[
           row({ id: "a", title: "A rainy day in Alexandria" }),
-          row({ id: "b", title: "Bargaining at the market", stage: "understand-it", badge: "Transcript in progress", hasTranscript: true, waiting: "Today" }),
+          row({ id: "b", title: "Bargaining at the market", level: 5, badge: "Transcript in progress", hasTranscript: true, waiting: "Today" }),
         ]}
         list="review"
       />,

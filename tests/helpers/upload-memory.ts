@@ -26,7 +26,7 @@ export const blank = (extra: Partial<Rec> & Pick<Rec, "id">): Rec => ({
   slug: `draft-${extra.id}`,
   title: "",
   description: null,
-  proposedStage: null,
+  proposedLevel: null,
   topic: null,
   status: "DRAFT",
   submittedAt: null,
@@ -93,7 +93,7 @@ export function setupUpload(
     slug: v.slug,
     title: v.title,
     description: v.description,
-    proposedStage: v.proposedStage,
+    proposedLevel: v.proposedLevel,
     topic: v.topic,
     status: v.status,
     submittedAt: v.submittedAt,
@@ -134,7 +134,7 @@ export function setupUpload(
         hostUserId: owner.userId,
         title: details.title?.trim() ?? "",
         description: details.description ?? null,
-        proposedStage: details.proposedStage ?? null,
+        proposedLevel: details.proposedLevel ?? null,
         topic: details.topic ?? null,
       });
       videos.set(id, v);
@@ -144,7 +144,7 @@ export function setupUpload(
       const v = videos.get(id)!;
       if (d.title !== undefined) v.title = d.title?.trim() ?? "";
       if (d.description !== undefined) v.description = d.description?.trim() || null;
-      if (d.proposedStage !== undefined) v.proposedStage = d.proposedStage || null;
+      if (d.proposedLevel !== undefined) v.proposedLevel = d.proposedLevel || null;
       if (d.topic !== undefined) v.topic = d.topic || null;
     },
     setFirstUpload: async (id, u) => {

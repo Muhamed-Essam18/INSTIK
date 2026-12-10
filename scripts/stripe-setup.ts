@@ -5,10 +5,11 @@
 //   node scripts/stripe-setup.ts --check    print differences and exit 1 if there are any; changes nothing
 //
 // Node 24 runs this TypeScript directly, so it imports plans.ts by relative path (no `@/` alias, no `server-only`).
-// Test-mode keys only until launch: a live key is refused unless BILLING_LIVE=true.
+// Test-mode keys only until launch: a live key is refused unless BILLING_LIVE=true (rule in src/lib/env-core.ts).
 
 import { existsSync } from "node:fs";
 import Stripe from "stripe";
+import { billingKeyProblem } from "../src/lib/env-core.ts";
 import { billing, introCouponId, lookupKey, periods, pricesAreSet, validateBilling, type Period } from "../src/lib/billing/plans.ts";
 
 for (const file of [".env.local", ".env"]) {
@@ -18,10 +19,8 @@ for (const file of [".env.local", ".env"]) {
 const checkOnly = process.argv.includes("--check");
 const key = process.env.STRIPE_SECRET_KEY;
 if (!key) fail("STRIPE_SECRET_KEY is not set.");
-// Keep this check in step with the one in src/lib/env.ts (that module is server-only, so the script cannot import it).
-if (/^[sr]k_live_/.test(key) && process.env.BILLING_LIVE !== "true") {
-  fail("STRIPE_SECRET_KEY is a live key, but BILLING_LIVE is not set to true. Test-mode keys only until launch.");
-}
+const keyProblem = billingKeyProblem(key, process.env.BILLING_LIVE);
+if (keyProblem) fail(`${keyProblem}.`);
 
 validateBilling();
 if (!pricesAreSet()) {

@@ -29,7 +29,8 @@ export function VideoCard({ languageSlug, video, tone = 0, locked = video.locked
               Full access
             </span>
           ) : null}
-          <span className="rounded-pill bg-teal px-2.5 py-1 text-caption text-ink">{video.stageLabel}</span>
+          {!locked && video.access === "free" ? <span className="rounded-pill bg-paper px-2.5 py-1 text-caption text-ink">Free</span> : null}
+          <span className="rounded-pill bg-teal px-2.5 py-1 text-caption text-ink">{video.levelName}</span>
         </span>
       </Thumbnail>
       <span className="flex flex-col gap-0.5 px-1 pb-1">

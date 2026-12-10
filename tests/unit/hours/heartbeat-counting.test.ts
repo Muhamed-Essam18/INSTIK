@@ -21,7 +21,7 @@ vi.mock("@/lib/content", () => ({ getVideo: async () => ({ slug: "v", durationSe
 vi.mock("@/lib/db", () => {
   const tx = {
     $queryRaw: async () => [
-      { id: "ll1", stage: "HEAR_IT", countedUntil: mocks.countedUntil, lateWindowStart: null, lateSeconds: 0, chimedHours: 0, minutesPerDay: 20 },
+      { id: "ll1", level: 1, countedUntil: mocks.countedUntil, lateWindowStart: null, lateSeconds: 0, chimedHours: 0, minutesPerDay: 20 },
     ],
     user: { findUnique: async () => ({ timeZone: "UTC", hourSound: false }), update: async () => ({}) },
     watchSession: {
@@ -37,6 +37,7 @@ vi.mock("@/lib/db", () => {
     manualTime: { aggregate: async () => ({ _sum: { minutes: 0 } }) },
     videoProgress: { findUnique: async () => null, upsert: async () => ({}) },
     learnerLanguage: { update: async () => ({}) },
+    languageLevel: { findMany: async () => [{ minHours: 0 }, { minHours: 40 }, { minHours: 120 }, { minHours: 240 }, { minHours: 480 }, { minHours: 800 }, { minHours: 1200 }] },
   };
   return {
     db: () => ({

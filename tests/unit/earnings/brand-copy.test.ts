@@ -31,7 +31,7 @@ const close: CloseRefusal[] = ["month", "not-ended", "no-revenue"];
 const payout: PayoutRefusal[] = ["month", "open", "nothing-to-pay", "already-paid", "empty", "too-long", "not-found", "not-paid", "already-reversed"];
 const grant: GrantRefusal[] = ["email", "reason", "note-too-long", "no-account", "already-granted"];
 const remove: RemoveRefusal[] = ["email", "note-too-long", "no-account", "no-grant"];
-const request: RequestRefusal[] = ["stage", "topic", "empty", "too-long", "not-found", "closed"];
+const request: RequestRefusal[] = ["level", "topic", "empty", "too-long", "not-found", "closed"];
 
 const copy = [
   ...save.map((r) => saveRefusal(r, "grossCents")),

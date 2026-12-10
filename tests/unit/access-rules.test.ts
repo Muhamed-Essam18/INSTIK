@@ -78,7 +78,7 @@ describe("requireProfile", () => {
 
   it("returns the profile, looked up with the session's user id", async () => {
     mocks.auth.mockResolvedValue(signedIn);
-    mocks.findUnique.mockResolvedValue({ languageCode: "arz", stage: "HEAR_IT", minutesPerDay: 20 });
+    mocks.findUnique.mockResolvedValue({ languageCode: "arz", level: 1, minutesPerDay: 20 });
     const { learner, profile } = await requireProfile("arz", "/learn/arabic-egyptian/watch/x");
     expect(learner.id).toBe("user-a");
     expect(profile.languageCode).toBe("arz");

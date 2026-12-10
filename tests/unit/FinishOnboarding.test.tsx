@@ -21,7 +21,7 @@ const languages: Language[] = [
   { ...base, code: "arz", slug: "arabic-egyptian", name: "Arabic", script: "arabic", status: "available" },
 ];
 const draft = { step: 4, language: "arz", level: "few", minutes: 30 };
-const input = { languageCode: "arz", stage: "HEAR_IT", minutesPerDay: 30 };
+const input = { languageCode: "arz", level: 2, minutesPerDay: 30 };
 
 const renderFinish = (props: Partial<React.ComponentProps<typeof FinishOnboarding>> = {}) =>
   render(<FinishOnboarding languages={languages} existingCodes={[]} {...props} />);

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ResendLink } from "@/components/onboarding/ResendLink";
 
-export const metadata: Metadata = { title: "Check your email · Instik" };
+export const metadata: Metadata = { title: "Check your email · Instik", robots: { index: false } };
 
 export default function CheckEmailPage() {
   return (

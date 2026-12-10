@@ -2,14 +2,16 @@
 
 import { useState } from "react";
 import { filterVideos, isSearching, type LibraryVideo } from "@/lib/content/search";
-import { stageLabel, stages, topicLabel, topics, type StageSlug, type TopicSlug } from "@/lib/content/taxonomy";
+import { topicLabel, topics, type TopicSlug } from "@/lib/content/taxonomy";
+import { LEVELS_ALL, LEVEL_NAMES, type LevelNumber } from "@/lib/levels/rules";
 import { FilterSelect } from "./FilterSelect";
 import { VideoCard } from "./VideoCard";
 
-// Static until the learner's own stage is known (set in onboarding, a later spec).
-const YOUR_STAGE: StageSlug = "follow-it";
+// Static until the learner's own level is known (set in onboarding, a later spec).
+const YOUR_LEVEL: LevelNumber = 3;
 
-const stageOptions = stages.map((s) => ({ value: s.slug, label: s.slug === YOUR_STAGE ? `${s.label} (my stage)` : s.label }));
+const levelOptions = LEVELS_ALL.map((l) => ({ value: String(l), label: l === YOUR_LEVEL ? `${LEVEL_NAMES[l]} (my stage)` : LEVEL_NAMES[l] }));
+const levelName = (l: LevelNumber) => LEVEL_NAMES[l];
 const topicOptions = topics.map((t) => ({ value: t.slug, label: t.label }));
 
 const plural = (n: number) => `${n} video${n === 1 ? "" : "s"}`;
@@ -17,14 +19,14 @@ const plural = (n: number) => `${n} video${n === 1 ? "" : "s"}`;
 type Props = { languageSlug: string; videos: LibraryVideo[] };
 
 export function LibraryBrowser({ languageSlug, videos }: Props) {
-  const [stage, setStage] = useState<StageSlug>(YOUR_STAGE);
+  const [level, setLevel] = useState<LevelNumber>(YOUR_LEVEL);
   const [topic, setTopic] = useState<TopicSlug | null>(null);
   const [query, setQuery] = useState("");
 
   const searching = isSearching(query);
-  const results = filterVideos(videos, { stage, topic, query });
+  const results = filterVideos(videos, { level, topic, query });
   const quoted = `"${query.trim()}"`;
-  const where = topic ? `${stageLabel(stage)} about ${topicLabel(topic).toLowerCase()}` : stageLabel(stage);
+  const where = topic ? `${levelName(level)} about ${topicLabel(topic).toLowerCase()}` : levelName(level);
 
   let countLine: string;
   if (searching) {
@@ -32,7 +34,7 @@ export function LibraryBrowser({ languageSlug, videos }: Props) {
       ? `${plural(results.length)} match ${quoted}.`
       : `Nothing matches ${quoted}. Try a shorter word.`;
   } else if (results.length) {
-    countLine = `${plural(results.length)} at ${where}. Your stage is ${stageLabel(YOUR_STAGE)}.`;
+    countLine = `${plural(results.length)} at ${where}. Your stage is ${levelName(YOUR_LEVEL)}. The first 3 videos of every stage are free.`;
   } else {
     countLine = `No videos at ${where} yet. They are on the way.`;
   }
@@ -56,9 +58,9 @@ export function LibraryBrowser({ languageSlug, videos }: Props) {
       <div className="flex flex-wrap gap-space-4">
         <FilterSelect
           label="Stage"
-          options={stageOptions}
-          value={stage}
-          onChange={(value) => setStage(value ?? YOUR_STAGE)}
+          options={levelOptions}
+          value={String(level)}
+          onChange={(value) => setLevel(value ? (Number(value) as LevelNumber) : YOUR_LEVEL)}
         />
         <FilterSelect label="Topic" options={topicOptions} value={topic} onChange={setTopic} allLabel="All topics" />
       </div>

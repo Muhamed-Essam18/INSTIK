@@ -77,7 +77,7 @@ describe("the history", () => {
 });
 
 describe("VersionUpload", () => {
-  const details = { title: "Metro", description: "A trip", proposedStage: "follow-it", topic: "daily-life" };
+  const details = { title: "Metro", description: "A trip", proposedLevel: 3, topic: "daily-life" };
   const renderIt = (extra: Partial<Parameters<typeof VersionUpload>[0]> = {}) =>
     render(<VersionUpload videoId="v1" details={details} pendingLabel={null} failure={null} uploadsEnabled {...extra} />);
   const tickAll = () => screen.getAllByRole("checkbox").forEach((box) => fireEvent.click(box));

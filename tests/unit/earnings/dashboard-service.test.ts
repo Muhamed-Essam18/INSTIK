@@ -6,12 +6,12 @@ import { creatorActor, creatorViews, learnerActor, owner, setupEarnings, type Da
 // The creator dashboard (spec 11 User Story 3; FR-008 to FR-015, FR-014: a creator only ever receives their own numbers).
 
 const NOW = "2026-11-11T12:00:00Z";
-const video = (id: string, creatorId: string, status: string, title = `Video ${id}`, duration = 600, stage: string | null = "follow-it") => ({ id, creatorId, status, title, duration, stage });
+const video = (id: string, creatorId: string, status: string, title = `Video ${id}`, duration = 600, level: number | null = 3) => ({ id, creatorId, status, title, duration, level });
 
 // Ann: 14 videos (10 approved, 2 in review, 1 with changes requested, 1 draft). Bob has one.
 const annVideos = [
-  video("v1", "ann", "APPROVED", "At the café", 600, "follow-it"),
-  video("v2", "ann", "APPROVED", "My family", 400, "hear-it"),
+  video("v1", "ann", "APPROVED", "At the café", 600, 3),
+  video("v2", "ann", "APPROVED", "My family", 400, 1),
   ...Array.from({ length: 8 }, (_, i) => video(`v${i + 3}`, "ann", "APPROVED")),
   video("r1", "ann", "IN_REVIEW"),
   video("r2", "ann", "IN_REVIEW"),
@@ -259,11 +259,11 @@ describe("getDashboard: requests from Instik", () => {
     const ownerActor = { id: "boss", email: "boss@x.com", name: "Boss", role: "owner" } as const;
     for (let i = 1; i <= 23; i += 1) {
       requests.clock.now = new Date(Date.UTC(2026, 10, 1, 0, i));
-      await requests.service.createRequest(ownerActor, { stage: "follow-it", topic: "food", text: `Request ${i}` });
+      await requests.service.createRequest(ownerActor, { level: 3, topic: "food", text: `Request ${i}` });
     }
     await requests.service.closeRequest(ownerActor, { id: requests.state.rows[22].id }); // the newest one is closed
 
-    const open = (await requests.store.listOpen(20)).map((r) => ({ id: r.id, stage: r.stage, topic: r.topic, text: r.text }));
+    const open = (await requests.store.listOpen(20)).map((r) => ({ id: r.id, level: r.level, topic: r.topic, text: r.text }));
     const t = setupEarnings({ now: NOW, dashboard: { requests: open } });
     const d = await t.service.getDashboard(creatorActor("ann"));
     expect(d.requests).toHaveLength(20);
@@ -273,7 +273,7 @@ describe("getDashboard: requests from Instik", () => {
   });
 
   it("gives every creator the same requests", async () => {
-    const t = setupEarnings({ now: NOW, dashboard: { requests: [{ id: "r1", stage: "hear-it", topic: "family", text: "Introducing your family." }] } });
+    const t = setupEarnings({ now: NOW, dashboard: { requests: [{ id: "r1", level: 1, topic: "family", text: "Introducing your family." }] } });
     const ann = await t.service.getDashboard(creatorActor("ann"));
     const bob = await t.service.getDashboard(creatorActor("bob"));
     expect(ann.requests).toEqual(bob.requests);

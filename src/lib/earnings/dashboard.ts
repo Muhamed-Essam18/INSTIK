@@ -18,6 +18,6 @@ export async function readCreatorDashboard(creatorId: string, month: string, min
   cacheTag(`creator-stats:${creatorId}`, "creator-earnings", "creator-requests");
   const revenue = createManualRevenueSource((m) => prismaEarningsStore.getRevenue(m));
   // The open requests (newest first, at most 20) are the same for every creator; they sit in the entry and are expired by the "creator-requests" tag.
-  const openRequests = async () => (await prismaRequestsStore.listOpen(20)).map((r) => ({ id: r.id, stage: r.stage, topic: r.topic, text: r.text }));
+  const openRequests = async () => (await prismaRequestsStore.listOpen(20)).map((r) => ({ id: r.id, level: r.level, topic: r.topic, text: r.text }));
   return buildDashboard({ store: prismaDashboardStore, revenue, openRequests }, creatorId, month, new Date(minute));
 }

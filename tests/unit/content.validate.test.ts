@@ -6,11 +6,10 @@ const video = (slug: string, extra: Record<string, unknown> = {}) => ({
   data: {
     title: slug,
     slug,
-    stage: "hear-it",
+    level: 1,
     topic: "food",
     host: "salma",
     durationSeconds: 300,
-    access: "free",
     playbackId: "p",
     ...extra,
   },
@@ -43,8 +42,8 @@ describe("validateLanguageContent", () => {
 
   it("names the language folder and the file in every error", () => {
     const raw = base();
-    raw.videos = [video("one", { stage: "beginner" })];
-    expect(check(raw)).toThrow(/^Invalid content in content\/arabic-egyptian\nvideos\/one\.json: stage: /);
+    raw.videos = [video("one", { level: 12 })];
+    expect(check(raw)).toThrow(/^Invalid content in content\/arabic-egyptian\nvideos\/one\.json: level: /);
   });
 
   it("fails on a missing field", () => {
@@ -53,8 +52,8 @@ describe("validateLanguageContent", () => {
     expect(check(raw)).toThrow(/videos\/one\.json: title/);
   });
 
-  it("fails on a bad stage, topic or access", () => {
-    for (const bad of [{ stage: "x" }, { topic: "x" }, { access: "x" }]) {
+  it("fails on a bad level, topic or a per-video access flag", () => {
+    for (const bad of [{ level: 0 }, { topic: "x" }, { access: "free" }]) {
       const raw = base();
       raw.videos = [video("one", bad), video("two")];
       expect(check(raw)).toThrow(/videos\/one\.json/);
@@ -118,7 +117,7 @@ describe("validateLanguageContent", () => {
 
   it("reports every problem, not just the first", () => {
     const raw = base();
-    raw.videos = [video("one", { stage: "x" }), video("two", { host: "nobody" })];
+    raw.videos = [video("one", { level: 99 }), video("two", { host: "nobody" })];
     raw.transcripts = [];
     const message = (() => {
       try {

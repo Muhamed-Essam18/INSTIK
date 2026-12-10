@@ -1,33 +1,3 @@
-<!--
-Sync Impact Report
-Version change: 2.1.0 -> 2.2.0
-Bump rationale: MINOR. Principles II, IV and VIII are materially changed in guidance (seven learner-facing
-  levels replace the four stages; level thresholds move to the database; free access becomes derived).
-  No principle is added, removed or renamed.
-Modified principles:
-  - II. Brand Behaviours Are Requirements (learners see the roadmap as seven levels, each with a name and
-    estimated hours, and their own position; videos are labelled by level; the four stages and the ban on
-    "internal levels" in learner copy are removed)
-  - IV. Multi-Language by Design (level names and thresholds are stored per language in the database and
-    editable by the owner, not in content/languages.json)
-  - VIII. Content in the Database, Published by Review (free access is derived: the first 3 videos of each
-    level by the level's video order; the owner controls the order and sets the level, not free or full)
-Added sections: none
-Removed sections: none
-Follow-up:
-  - TODO(LEVEL_NAMES): the seven level names are not decided; use L1 to L7 until design supplies them.
-  - docs/product.md updated in the same change (screens 1, 3, 6, 10, 14, 15; Brand behaviours; Learner-facing
-    terms; Content model; Languages; Stack; Still to decide; Decided).
-  - Specs 001-016 and 017 refer to stages and a per-video access flag; spec 017 already plans the migration.
-  - Templates: .specify/templates/*.md contain no principle names or stage wording; no change needed. The
-    plan template's Constitution Check is read at runtime.
-Earlier amendments: 2.1.0 (2026-11-18, owner-only utility screens under VI); 2.0.0 (2026-11-11, VIII
-  redefined, XI-XIII added).
-Deferred items:
-  - docs/brand-guide.pdf could not be rendered during drafting (pdftoppm missing); re-check.
-  - docs/design-tokens.json not read during drafting; verify token names against it.
-  - Open product decisions (prices, transliteration standard, video host) remain in docs/product.md.
--->
 # Instik Constitution
 
 ## Core Principles
@@ -44,29 +14,30 @@ These are acceptance criteria, not polish, and MUST be enforced by the product:
 - No infinite scroll. Every list and session has a visible end.
 - Every session ends with "Done for today".
 - No streaks. Progress over time is shown only as a rhythm view of days watched.
-- The level check is optional and never forced. There are no tests by default.
+- The stage check is optional and never forced. There are no tests by default.
 - Autoplay-next is off by default.
 - Notifications and reminders are off by default, rare and kind.
 - Every video shows its host.
 - Learner copy follows the brand voice (short, warm, honest, never shaming). Hour thresholds are
   always called "estimates". Learner-facing terms are Hours, Roadmap, Hosts, Up next and
-  Done for today. Learners see the roadmap as seven levels (L1 to L7), each with a name and its
-  estimated hours, and their own position on it. Every video is labelled with its level. The
-  old internal names (Superbeginner, Beginner, Intermediate, Advanced) and the four stages
-  (Hear it, Follow it, Understand it, Join in) are retired and MUST NOT appear in learner copy.
+  Done for today. Learners see the roadmap as seven stages (1 to 7), each with a name and its
+  estimated hours, and their own position on it. The names are Hear it, Catch it, Follow it,
+  Get it, Understand it, Join in and Live it. Every video is labelled with its stage. The old
+  internal names (Superbeginner, Beginner, Intermediate, Advanced) and the old four-stage
+  scheme are retired and MUST NOT appear in learner copy.
 
 ### III. Honest Hours
 Only watch time where the video is playing AND the tab is visible counts toward Hours. Paused,
-buffering, hidden-tab and background time MUST NOT be counted. Hours, level and rhythm are
+buffering, hidden-tab and background time MUST NOT be counted. Hours, stage and rhythm are
 tracked per language, never pooled across languages. Counting logic MUST be isolated in a pure,
 tested module.
 
 ### IV. Multi-Language by Design
 Languages are data in `content/languages.json`; adding a language is adding data, not code.
 Languages are the only content that stays as data files (see VIII), and only their metadata:
-level names and hour thresholds are stored per language in the database and are editable by the
+stage names and hour thresholds are stored per language in the database and are editable by the
 owner, never in `content/languages.json`. Every learner-facing record
-(progress, level, hours, rhythm, sessions, preferences, waitlist) belongs
+(progress, stage, hours, rhythm, sessions, preferences, waitlist) belongs
 to a language. URLs include the language slug (e.g. `/learn/arabic-egyptian/...`). Layout MUST
 support both RTL and LTR target languages. The interface is English LTR; every target-language
 block sets its own `dir` and `lang` (Egyptian Arabic: `dir="rtl"`, `lang="arz"`). Language-specific
@@ -110,9 +81,9 @@ Approved (live); from review it MAY go to Changes requested (back to the creator
   next, host pages and direct URLs. Any other status MUST be invisible to learners.
 - Every status change is stored with who, when and the note. A note is required for Reject and
   Request changes; Approve requires the full review checklist.
-- Level and the transcript are set by the owner during review, never by the creator. Creators do
+- Stage and the transcript are set by the owner during review, never by the creator. Creators do
   not write transcripts.
-- Access is derived, never set per video: the first 3 live videos of each level, by that level's
+- Access is derived, never set per video: the first 3 live videos of each stage, by that stage's
   video order, are free; every other video needs full access. The owner controls the order, and
   the free set follows automatically when videos are reordered, moved, removed or taken off the
   site.

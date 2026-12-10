@@ -1,25 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { ForbiddenError } from "@/lib/roles/forbidden";
-import { allowedNext, videoStatuses, type VideoStatusName } from "@/lib/content/status";
+import { allowedNext } from "@/lib/content/status";
 import { creatorActor, learnerActor, owner, segment, setupReview, ticked, video } from "../../helpers/review-memory";
 
 const readyVideo = (extra = {}) => video({ id: "v1", checks: { ...ticked }, ...extra });
 const ready = (extra = {}) => setupReview({ videos: [readyVideo(extra)], segments: { v1: [segment({ id: "s1", start: 0, end: 5 })] } });
 
 describe("approve", () => {
-  it("sets the final stage and access, the status, and writes one history entry with the owner", async () => {
-    const t = ready({ stage: "follow-it", access: "FREE" });
+  it("sets the final level, the status, and writes one history entry with the owner", async () => {
+    const t = ready({ level: 3 });
     const r = await t.service.decide(owner, { videoId: "v1", decision: "approve" });
     expect(r).toMatchObject({ ok: true, creatorName: "Salma" });
-    expect(t.state.videos.get("v1")).toMatchObject({ status: "APPROVED", stage: "follow-it", access: "FREE" });
+    expect(t.state.videos.get("v1")).toMatchObject({ status: "APPROVED", level: 3 });
     expect(t.state.events).toHaveLength(1);
     expect(t.state.events[0]).toMatchObject({ fromStatus: "IN_REVIEW", toStatus: "APPROVED", actorId: "boss", actorLabel: "Boss", note: null });
   });
 
   it("uses the creator's proposed stage when the owner set none", async () => {
-    const t = ready({ stage: null, proposedStage: "join-in" });
+    const t = ready({ level: null, proposedLevel: 6 });
     await t.service.decide(owner, { videoId: "v1", decision: "approve" });
-    expect(t.state.videos.get("v1")!.stage).toBe("join-in");
+    expect(t.state.videos.get("v1")!.level).toBe(6);
   });
 
   const unchanged = (t: ReturnType<typeof setupReview>) => {
@@ -50,8 +50,8 @@ describe("approve", () => {
   });
 
   it("is refused without any stage", async () => {
-    const t = ready({ stage: null, proposedStage: null });
-    expect(await t.service.decide(owner, { videoId: "v1", decision: "approve" })).toMatchObject({ ok: false, reason: "no-stage" });
+    const t = ready({ level: null, proposedLevel: null });
+    expect(await t.service.decide(owner, { videoId: "v1", decision: "approve" })).toMatchObject({ ok: false, reason: "no-level" });
     unchanged(t);
   });
 
@@ -130,11 +130,11 @@ describe("one decision wins", () => {
   });
 });
 
-describe("approved and rejected have no way out (FR-017)", () => {
-  const others = (from: VideoStatusName) => videoStatuses.filter((s) => s !== from);
-  it.each(["APPROVED", "REJECTED"] as const)("every move out of %s is off the path", (from) => {
-    expect(allowedNext(from)).toEqual([]);
-    expect(others(from).length).toBe(6);
+describe("approved and rejected have no way out except taking a live video off the site (FR-017, spec 17)", () => {
+  it("a rejected or removed video goes nowhere, and a live one can only be removed", () => {
+    expect(allowedNext("REJECTED")).toEqual([]);
+    expect(allowedNext("REMOVED")).toEqual([]);
+    expect(allowedNext("APPROVED")).toEqual(["REMOVED"]);
   });
 
   it.each(["APPROVED", "REJECTED"] as const)("an owner deciding on a %s video changes nothing, for every decision", async (status) => {

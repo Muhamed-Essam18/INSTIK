@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { defaultLanguage } from "@/lib/languages";
-import { libraryPath, ownerAccessPath, ownerCreatorsPath, ownerEarningsPath, ownerPath, ownerRequestsPath, ownerThumbnailsPath } from "@/lib/routes";
+import { libraryPath, ownerAccessPath, ownerCreatorsPath, ownerAccountsPath, ownerEarningsPath, ownerHealthPath, ownerLegalPath, ownerLevelsPath, ownerPath, ownerVideoOrderPath, ownerRequestsPath, ownerThumbnailsPath } from "@/lib/routes";
 
 // The owner panel's navigation, as in docs/design/OwnerEarnings.dc.html: Review queue, Creators, Earnings and a link to the learner site.
 
@@ -14,6 +14,11 @@ const items = [
   { label: "Earnings", href: ownerEarningsPath().split("?")[0], exact: false },
   { label: "Access", href: ownerAccessPath(), exact: false },
   { label: "Requests", href: ownerRequestsPath(), exact: false },
+  { label: "Stages", href: ownerLevelsPath(), exact: false },
+  { label: "Video order", href: ownerVideoOrderPath(), exact: false },
+  { label: "Health", href: ownerHealthPath(), exact: false },
+  { label: "Legal", href: ownerLegalPath(), exact: false },
+  { label: "Accounts", href: ownerAccountsPath(), exact: false },
 ] as const;
 
 const linkClass =

@@ -26,7 +26,7 @@ const submit = () => fireEvent.click(screen.getByRole("button", { name: "Add tim
 
 describe("AddTimeDialog", () => {
   it("adds time, updates the pill's total and refreshes the page", async () => {
-    actions.add.mockResolvedValue({ ok: true, totalSeconds: 7200, stage: "HEAR_IT" });
+    actions.add.mockResolvedValue({ ok: true, totalSeconds: 7200, level: 1 });
     render(<AddTimeDialog languageCode="arz" today="2026-11-11" />);
     openDialog();
     fill("45", "2026-11-10");

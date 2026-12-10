@@ -17,11 +17,10 @@ const video = (slug: string, extra: object = {}) => ({
   data: {
     title: slug,
     slug,
-    stage: "hear-it",
+    level: 1,
     topic: "food",
     host: "salma",
     durationSeconds: 300,
-    access: "free",
     ...extra,
   },
 });

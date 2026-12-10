@@ -24,7 +24,8 @@ export const syncStore: SyncStore = {
   },
 
   async userExists(userId) {
-    return (await db().user.count({ where: { id: userId } })) > 0;
+    // A deleted account (a creator tombstone) is not a person to attach a subscription to.
+    return (await db().user.count({ where: { id: userId, deletedAt: null } })) > 0;
   },
 
   async linkCustomer(userId, customerId) {
@@ -87,4 +88,16 @@ export async function finishEvent(id: string, outcome: "PROCESSED" | "IGNORED" |
     where: { id },
     data: { outcome, stripeObjectId: objectId ?? null, processedAt: new Date() },
   });
+}
+
+/** The plan of a subscription we hold, or null (used for the "subscription started" email). */
+export async function planOfSubscription(stripeSubscriptionId: string): Promise<"MONTHLY" | "YEARLY" | null> {
+  const row = await db().subscription.findUnique({ where: { stripeSubscriptionId }, select: { plan: true } });
+  return row?.plan ?? null;
+}
+
+/** The email of the account linked to a Stripe customer; null when no account is linked (after a deletion, none is). */
+export async function emailForCustomer(customerId: string): Promise<string | null> {
+  const user = await db().user.findFirst({ where: { stripeCustomerId: customerId, deletedAt: null }, select: { email: true } });
+  return user?.email ?? null;
 }

@@ -17,7 +17,7 @@ export type AnswerCounts = { mostly: number; some: number; notYet: number };
 export type VideoStat = {
   videoId: string;
   title: string;
-  stage: string | null;
+  level: number | null;
   /** Counted views of this video this month. */
   views: number;
   /** All honest watch time on this video this month, counted or not. */
@@ -27,7 +27,7 @@ export type VideoStat = {
   answers: AnswerCounts;
 };
 
-export type RequestView = { id: string; stage: string; topic: string; text: string };
+export type RequestView = { id: string; level: number; topic: string; text: string };
 
 export interface DashboardStore {
   videoCounts(creatorId: string): Promise<DashboardCounts>;

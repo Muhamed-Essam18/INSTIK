@@ -9,7 +9,7 @@ import { resendMessage } from "@/lib/invites/messages";
 // Brand behaviours as acceptance criteria (constitution II, spec 10 FR-030): short, warm, never shaming; no streaks, no tests,
 // no infinite scroll. Scans the new copy and the new screens' source.
 
-const reasons = ["not-found", "not-in-review", "invalid", "overlap", "conflict", "too-many", "checklist", "no-transcript", "not-ready", "no-stage", "note-required", "note-too-long", "exists", "no-entry"] as const satisfies readonly ReviewReason[];
+const reasons = ["not-found", "not-in-review", "invalid", "overlap", "conflict", "too-many", "checklist", "no-transcript", "not-ready", "no-level", "note-required", "note-too-long", "exists", "no-entry"] as const satisfies readonly ReviewReason[];
 
 const copy = [
   ...reasons.map((r) => refusal(r).message),

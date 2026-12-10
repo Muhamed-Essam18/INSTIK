@@ -43,7 +43,7 @@ export type EarningsState = {
 };
 
 // Raw rows for the creator dashboard tests: the in-memory dashboard store computes every figure from these, like the real queries do.
-export type DashVideo = { id: string; creatorId: string; title: string; stage: string | null; status: string; duration: number };
+export type DashVideo = { id: string; creatorId: string; title: string; level: number | null; status: string; duration: number };
 export type DashCounted = { creatorId: string; userId: string; videoId: string; warsawDay: string; month: string };
 export type DashWatch = { videoId: string; userId: string; day: string; seconds: number };
 export type DashProgress = { videoId: string; userId: string; position: number; watched?: boolean };
@@ -55,7 +55,7 @@ export type DashData = {
   progress?: DashProgress[];
   answers?: DashAnswer[];
   names?: Record<string, { name: string; languageCode: string | null }>;
-  requests?: { id: string; stage: string; topic: string; text: string }[];
+  requests?: { id: string; level: number; topic: string; text: string }[];
 };
 
 export type EarningsSetup = {
@@ -287,7 +287,7 @@ export function setupEarnings(setup: EarningsSetup = {}) {
         out.push({
           videoId: video.id,
           title: video.title,
-          stage: video.stage,
+          level: video.level,
           views,
           watchSeconds: watched.reduce((n, w) => n + w.seconds, 0),
           completion: shares.length > 0 ? shares.reduce((a, b) => a + b, 0) / shares.length : null,

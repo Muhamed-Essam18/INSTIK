@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { stageSlugs, topicSlugs } from "./taxonomy";
+import { topicSlugs } from "./taxonomy";
 
 const slug = z.string().refine((s) => /^[a-z0-9]+(-[a-z0-9]+)*$/.test(s), {
   error: (issue) => `"${String(issue.input)}" is not a valid slug`,
@@ -11,11 +11,10 @@ export const videoSchema = z.strictObject({
   title: text,
   titleArabic: text.optional(),
   slug,
-  stage: z.enum(stageSlugs),
+  level: z.int().min(1, "must be 1 to 7").max(7, "must be 1 to 7"),
   topic: z.enum(topicSlugs),
   host: slug,
   durationSeconds: z.int().min(1, "must be at least 1 second"),
-  access: z.enum(["free", "full"]),
   playbackId: text.optional(),
 });
 

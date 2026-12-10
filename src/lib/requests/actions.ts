@@ -13,7 +13,7 @@ import { requireOwner } from "@/lib/session";
 export type ActionResult = { ok: true; message: string } | { ok: false; message: string };
 
 const INPUT_PROBLEM = { ok: false, message: "Something didn't go through. Please try again." } as const;
-const body = { stage: z.string().max(40), topic: z.string().max(40), text: z.string().max(400) };
+const body = { level: z.number().int().min(1).max(7), topic: z.string().max(40), text: z.string().max(400) };
 const id = z.string().min(1).max(64);
 
 export async function createRequest(input: unknown): Promise<ActionResult> {

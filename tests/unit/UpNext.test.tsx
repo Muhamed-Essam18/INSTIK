@@ -8,7 +8,7 @@ afterEach(cleanup);
 const video = (slug: string, title: string, host: string): LibraryVideo => ({
   slug,
   title,
-  stage: "follow-it",
+  level: 3,
   stageLabel: "Follow it",
   topic: "food",
   minutes: 7,

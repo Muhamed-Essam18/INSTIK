@@ -34,11 +34,11 @@ const videos = await getVideos(slug);
 const libraryVideos = await getLibraryVideos(slug);
 const first = videos[0];
 // The Library opens on the Follow it stage, so the watched video must be one of those.
-const second = videos.find((v) => v.stage === "follow-it")!;
+const second = videos.find((v) => v.level === 3)!;
 
 beforeEach(() => {
   mocks.learner.mockReset().mockResolvedValue({ id: "u1", email: "a@example.com", name: null, image: null });
-  mocks.profile.mockReset().mockResolvedValue({ languageCode: "arz", stage: "HEAR_IT", minutesPerDay: 20 });
+  mocks.profile.mockReset().mockResolvedValue({ languageCode: "arz", level: 1, minutesPerDay: 20 });
   mocks.progress.mockReset().mockResolvedValue({ pickUp: null, watchedSlugs: [] });
 });
 afterEach(cleanup);

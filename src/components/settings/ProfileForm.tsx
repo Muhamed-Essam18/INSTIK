@@ -3,13 +3,14 @@
 import { useState } from "react";
 import { ChoiceGroup } from "@/components/onboarding/ChoiceGroup";
 import { updateProfile } from "@/lib/learner/actions";
-import { MINUTES, STAGES, STAGE_NAMES, isValidMinutes, type Profile } from "@/lib/learner/profile-rules";
+import { MINUTES, isValidMinutes, type Profile } from "@/lib/learner/profile-rules";
+import { LEVELS_ALL, LEVEL_NAMES } from "@/lib/levels/rules";
 
 type Props = { languageName: string; profile: Profile };
 
-/** Change the stage and usual minutes per day of one language profile. Other languages are never touched. */
+/** Change the level and usual minutes per day of one language profile. Other languages are never touched. */
 export function ProfileForm({ languageName, profile }: Props) {
-  const [stage, setStage] = useState(profile.stage);
+  const [level, setLevel] = useState(profile.level);
   const [minutes, setMinutes] = useState(profile.minutesPerDay);
   const [status, setStatus] = useState<"idle" | "saving" | "saved" | "failed">("idle");
 
@@ -17,7 +18,7 @@ export function ProfileForm({ languageName, profile }: Props) {
     event.preventDefault();
     setStatus("saving");
     try {
-      const result = await updateProfile({ languageCode: profile.languageCode, stage, minutesPerDay: minutes });
+      const result = await updateProfile({ languageCode: profile.languageCode, level, minutesPerDay: minutes });
       setStatus(result.ok ? "saved" : "failed");
     } catch {
       setStatus("failed");
@@ -31,14 +32,14 @@ export function ProfileForm({ languageName, profile }: Props) {
         <p className="m-0 text-label text-ink">Where you are</p>
         <ChoiceGroup
           label={`${languageName} stage`}
-          value={stage}
-          onChange={(s) => {
-            setStage(s);
+          value={level}
+          onChange={(l) => {
+            setLevel(l);
             setStatus("idle");
           }}
           className="grid grid-cols-2 gap-space-3"
           cardClassName="px-space-4 py-space-3 text-body font-semibold"
-          options={STAGES.map((s) => ({ id: s, content: <span className="grow">{STAGE_NAMES[s]}</span> }))}
+          options={LEVELS_ALL.map((l) => ({ id: l, content: <span className="grow">{LEVEL_NAMES[l]}</span> }))}
         />
       </div>
       <div className="flex flex-col gap-space-2">

@@ -1,7 +1,7 @@
 import { NOTE_MAX, checkTransition, type VideoStatusName } from "@/lib/content/status";
 import type { StatusEventInput } from "@/lib/content/status-service";
 import { parseVtt } from "@/lib/content/vtt";
-import { stageSlugs } from "@/lib/content/taxonomy";
+import { isLevelNumber } from "@/lib/levels/rules";
 import { creatorVideoPath, creatorVideosPath } from "@/lib/routes";
 import { ForbiddenError } from "@/lib/roles/forbidden";
 import type { ResolvedThumbnail } from "@/lib/thumbnails/rules";
@@ -45,10 +45,9 @@ export type ReviewVideo = {
   title: string;
   topic: string | null;
   status: VideoStatusName;
-  /** The final stage (owner's), or null until set. */
-  stage: string | null;
-  proposedStage: string | null;
-  access: "FREE" | "FULL";
+  /** The final level (owner's), or null until set. */
+  level: number | null;
+  proposedLevel: number | null;
   durationSeconds: number | null;
   playbackId: string | null;
   checks: Checks;
@@ -75,8 +74,8 @@ export type QueueRowData = {
   id: string;
   title: string;
   creatorName: string;
-  stage: string | null;
-  proposedStage: string | null;
+  level: number | null;
+  proposedLevel: number | null;
   durationSeconds: number | null;
   segmentCount: number;
   thumbnail?: ResolvedThumbnail;
@@ -89,7 +88,7 @@ export interface ReviewTx {
   lockVideo(videoId: string): Promise<ReviewVideo | null>;
   listSegments(videoId: string): Promise<SegmentRecord[]>;
   setChecks(videoId: string, checks: Checks): Promise<void>;
-  setClassification(videoId: string, value: { stage: string; access: "FREE" | "FULL" }): Promise<void>;
+  setClassification(videoId: string, value: { level: number }): Promise<void>;
   insertSegment(videoId: string, input: SegmentInput, position: number): Promise<SegmentRecord>;
   insertSegments(videoId: string, rows: { input: SegmentInput; position: number }[]): Promise<void>;
   updateSegment(videoId: string, segmentId: string, input: SegmentInput, revision: number): Promise<void>;
@@ -97,8 +96,8 @@ export interface ReviewTx {
   deleteAllSegments(videoId: string): Promise<void>;
   /** Changes positions for several segments at once (the store keeps `@@unique([videoId, position])` satisfied). */
   setPositions(videoId: string, changes: { id: string; position: number }[]): Promise<void>;
-  /** Sets the status only if it is still `from`, and for an approval the final stage and access. False when someone else got there first. */
-  setStatus(videoId: string, from: VideoStatusName, to: VideoStatusName, final?: { stage: string; access: "FREE" | "FULL" }): Promise<boolean>;
+  /** Sets the status only if it is still `from`, and for an approval the final level (the video goes to the end of that level's order). False when someone else got there first. */
+  setStatus(videoId: string, from: VideoStatusName, to: VideoStatusName, final?: { level: number }): Promise<boolean>;
   appendEvent(event: StatusEventInput): Promise<{ id: string }>;
   glossary(languageCode: string): Promise<GlossaryRow[]>;
   insertGlossary(languageCode: string, row: Omit<GlossaryRow, "id">): Promise<GlossaryRow>;
@@ -127,8 +126,8 @@ export type QueueRow = {
   id: string;
   title: string;
   creatorName: string;
-  /** The final stage when the owner has set one, else the creator's proposal. */
-  stage: string | null;
+  /** The final level when the owner has set one, else the creator's proposal. */
+  level: number | null;
   durationSeconds: number | null;
   submittedAt: Date;
   waiting: string;
@@ -205,7 +204,7 @@ export function createReviewService(deps: Deps) {
         id: r.id,
         title: r.title,
         creatorName: r.creatorName,
-        stage: r.stage ?? r.proposedStage,
+        level: r.level ?? r.proposedLevel,
         durationSeconds: r.durationSeconds,
         submittedAt: r.since,
         waiting: daysWaiting(r.since, at),
@@ -263,15 +262,12 @@ export function createReviewService(deps: Deps) {
 
   async function setClassification(
     actor: Actor | null | undefined,
-    input: { videoId: string; stage: string; access: string },
+    input: { videoId: string; level: number },
   ): Promise<{ ok: true } | Refusal | { ok: false; reason: "invalid" }> {
     owner(actor);
-    if (!(stageSlugs as readonly string[]).includes(input.stage) || (input.access !== "FREE" && input.access !== "FULL")) {
-      return { ok: false, reason: "invalid" };
-    }
-    const access = input.access;
+    if (!isLevelNumber(input.level)) return { ok: false, reason: "invalid" };
     return onVideoInReview(input.videoId, async (tx, video) => {
-      await tx.setClassification(video.id, { stage: input.stage, access });
+      await tx.setClassification(video.id, { level: input.level });
       return { ok: true } as const;
     });
   }
@@ -460,22 +456,22 @@ export function createReviewService(deps: Deps) {
       if (!video) return { ok: false, reason: "not-found" } as const;
       if (video.status !== "IN_REVIEW") return { ok: false, reason: "not-in-review" } as const;
 
-      let final: { stage: string; access: "FREE" | "FULL" } | undefined;
+      let final: { level: number } | undefined;
       if (input.decision === "approve") {
-        const stage = video.stage ?? video.proposedStage;
+        const level = video.level ?? video.proposedLevel;
         const segments = await tx.listSegments(video.id);
         const problems = approveProblems({
           status: video.status,
           checks: video.checks,
           segmentCount: segments.length,
-          stage,
+          level,
           title: video.title,
           topic: video.topic,
           durationSeconds: video.durationSeconds,
           playbackId: video.playbackId,
         });
         if (problems.length > 0) return { ok: false, reason: problems[0] as Exclude<ApproveProblem, "not-in-review">, problems } as const;
-        final = { stage: stage!, access: video.access };
+        final = { level: level! };
       }
 
       const check = checkTransition({ from: "IN_REVIEW", to, by: "owner", note });
@@ -521,6 +517,21 @@ export function createReviewService(deps: Deps) {
     return { ok: true, emailSent, creatorName: video.creatorName, eventId };
   }
 
+  /** Takes a live video off the site (spec 17: owners control content). It stops showing everywhere at once and the free set follows. */
+  async function takeOffSite(actor: Actor | null | undefined, input: { videoId: string; note?: string | null }): Promise<{ ok: true } | { ok: false; reason: "not-found" | "not-live" | "note-too-long" }> {
+    const who = owner(actor);
+    const note = input.note?.trim() || null;
+    if (note && note.length > NOTE_MAX) return { ok: false, reason: "note-too-long" };
+    return deps.store.transaction(async (tx) => {
+      const video = await tx.lockVideo(input.videoId);
+      if (!video) return { ok: false, reason: "not-found" } as const;
+      if (video.status !== "APPROVED" || !checkTransition({ from: "APPROVED", to: "REMOVED", by: "owner", note }).ok) return { ok: false, reason: "not-live" } as const;
+      if (!(await tx.setStatus(video.id, "APPROVED", "REMOVED"))) return { ok: false, reason: "not-live" } as const;
+      await tx.appendEvent({ videoId: video.id, fromStatus: "APPROVED", toStatus: "REMOVED", actorId: who.id, actorLabel: labelOf(who), note });
+      return { ok: true } as const;
+    });
+  }
+
   return {
     getQueue,
     getReview,
@@ -533,6 +544,7 @@ export function createReviewService(deps: Deps) {
     addGlossaryEntry,
     updateGlossaryEntry,
     decide,
+    takeOffSite,
   };
 }
 

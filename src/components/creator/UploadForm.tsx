@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
 import { createUpload, saveDraft, submitVideo } from "@/lib/creator/actions";
 import { CHECKLIST_ITEMS, DESCRIPTION_MAX, TITLE_MAX, type ProblemField } from "@/lib/creator/rules";
-import { stages, topics } from "@/lib/content/taxonomy";
+import { topics } from "@/lib/content/taxonomy";
+import { LEVELS_ALL, levelLabel } from "@/lib/levels/rules";
 import { creatorHostPath, creatorVideoPath } from "@/lib/routes";
 import { ThumbnailField, type SaveState } from "@/components/thumbnails/ThumbnailField";
 import type { ThumbnailImage } from "@/lib/thumbnails/types";
@@ -22,7 +23,7 @@ export type FormVideo = {
   id: string;
   title: string;
   description: string | null;
-  proposedStage: string | null;
+  proposedLevel: number | null;
   topic: string | null;
   /** The creator's saved thumbnail, when the draft already has one. */
   thumbnail?: ThumbnailImage | null;
@@ -50,10 +51,10 @@ const control = "h-[52px] rounded-sm border border-slate bg-paper px-space-3 tex
 
 export function UploadForm({ video, fileStep, languageLabel, hostComplete, uploadsEnabled, paused = false, fileNote, thumbnailsEnabled = true }: Props) {
   const router = useRouter();
-  const ids = { title: useId(), stage: useId(), topic: useId(), language: useId(), description: useId() };
+  const ids = { title: useId(), level: useId(), topic: useId(), language: useId(), description: useId() };
   const [videoId, setVideoId] = useState<string | undefined>(video?.id);
   const [title, setTitle] = useState(video?.title ?? "");
-  const [stage, setStage] = useState(video?.proposedStage ?? "");
+  const [level, setLevel] = useState(video?.proposedLevel ? String(video.proposedLevel) : "");
   const [topic, setTopic] = useState(video?.topic ?? "");
   const [description, setDescription] = useState(video?.description ?? "");
   const [checked, setChecked] = useState<boolean[]>(CHECKLIST_ITEMS.map(() => false));
@@ -84,7 +85,7 @@ export function UploadForm({ video, fileStep, languageLabel, hostComplete, uploa
     }
   }
 
-  const details = () => ({ title, description, proposedStage: stage || null, topic: topic || null });
+  const details = () => ({ title, description, proposedLevel: level ? Number(level) : null, topic: topic || null });
   const uploading = phase === "starting" || phase === "uploading";
 
   async function start(): Promise<StartResult> {
@@ -179,23 +180,23 @@ export function UploadForm({ video, fileStep, languageLabel, hostComplete, uploa
 
       <div className="grid gap-space-6 md:grid-cols-2">
         <Field
-          id={ids.stage}
+          id={ids.level}
           label="Stage"
-          hint="Who is this for? Slow and simple is Hear it. Instik confirms the stage when reviewing."
-          error={errors.proposedStage}
+          hint="Who is this for? Pick the stage a learner should be at. Slowest and simplest is 1. Hear it. The first 3 videos of each stage are free."
+          error={errors.proposedLevel}
         >
           <select
-            id={ids.stage}
-            value={stage}
-            onChange={(e) => setStage(e.target.value)}
-            aria-invalid={errors.proposedStage ? true : undefined}
-            aria-describedby={describedBy(ids.stage, true, Boolean(errors.proposedStage))}
+            id={ids.level}
+            value={level}
+            onChange={(e) => setLevel(e.target.value)}
+            aria-invalid={errors.proposedLevel ? true : undefined}
+            aria-describedby={describedBy(ids.level, true, Boolean(errors.proposedLevel))}
             className={control}
           >
             <option value="">Choose a stage</option>
-            {stages.map((s) => (
-              <option key={s.slug} value={s.slug}>
-                {s.label}
+            {LEVELS_ALL.map((l) => (
+              <option key={l} value={l}>
+                {levelLabel(l)}
               </option>
             ))}
           </select>

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { securityHeaders } from "./src/lib/security/headers";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -13,6 +14,11 @@ const nextConfig: NextConfig = {
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
       { protocol: "https", hostname: "lh3.googleusercontent.com" },
     ],
+  },
+  // Security headers on every path (spec 017). HSTS only on the production deployment; the CSP is report-only until CSP_ENFORCE=true.
+  async headers() {
+    const headers = securityHeaders({ production: process.env.VERCEL_ENV === "production", enforceCsp: process.env.CSP_ENFORCE === "true" });
+    return [{ source: "/:path*", headers }];
   },
   turbopack: {
     rules: {

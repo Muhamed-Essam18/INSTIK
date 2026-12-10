@@ -1,8 +1,9 @@
-import { stageSlugs, topicSlugs } from "@/lib/content/taxonomy";
+import { topicSlugs } from "@/lib/content/taxonomy";
+import { isLevelNumber } from "@/lib/levels/rules";
 import { hasRole, type Actor } from "@/lib/roles/actor";
 import { ForbiddenError } from "@/lib/roles/forbidden";
 
-// Content requests (spec 11 User Story 6): short notes from the owners about the video learners need next (a stage, a topic and a sentence or two),
+// Content requests (spec 11 User Story 6): short notes from the owners about the video learners need next (a level, a topic and a sentence or two),
 // shown to every creator on their dashboard while open. Owners write, edit and close them; creators and owners read the open ones, newest first, at
 // most 20 (the list ends); learners never see them. The database (`RequestsStore`) is passed in, so the rules are tested without it.
 
@@ -12,7 +13,7 @@ export const ALL_LIST_LIMIT = 100;
 
 export type RequestRecord = {
   id: string;
-  stage: string;
+  level: number;
   topic: string;
   text: string;
   status: "OPEN" | "CLOSED";
@@ -21,9 +22,9 @@ export type RequestRecord = {
 };
 
 export interface RequestsStore {
-  insert(row: { stage: string; topic: string; text: string; createdById: string; at: Date }): Promise<void>;
+  insert(row: { level: number; topic: string; text: string; createdById: string; at: Date }): Promise<void>;
   /** Changes an OPEN request. Returns false when there is no such open request. */
-  update(id: string, data: { stage: string; topic: string; text: string; at: Date }): Promise<"updated" | "not-found" | "closed">;
+  update(id: string, data: { level: number; topic: string; text: string; at: Date }): Promise<"updated" | "not-found" | "closed">;
   close(id: string, at: Date): Promise<"closed" | "not-found" | "already-closed">;
   /** Open requests, newest first, at most `limit`. */
   listOpen(limit: number): Promise<RequestRecord[]>;
@@ -33,8 +34,8 @@ export interface RequestsStore {
 
 export type Deps = { store: RequestsStore; now?: () => Date };
 
-export type RequestInput = { stage: string; topic: string; text: string };
-export type RequestRefusal = "stage" | "topic" | "empty" | "too-long" | "not-found" | "closed";
+export type RequestInput = { level: number; topic: string; text: string };
+export type RequestRefusal = "level" | "topic" | "empty" | "too-long" | "not-found" | "closed";
 export type RequestResult = { ok: true } | { ok: false; reason: RequestRefusal };
 
 const owner = (actor: Actor | null | undefined): Actor => {
@@ -43,12 +44,12 @@ const owner = (actor: Actor | null | undefined): Actor => {
 };
 
 function check(input: RequestInput): { ok: true; value: RequestInput } | { ok: false; reason: RequestRefusal } {
-  if (!(stageSlugs as readonly string[]).includes(input.stage)) return { ok: false, reason: "stage" };
+  if (!isLevelNumber(input.level)) return { ok: false, reason: "level" };
   if (!(topicSlugs as readonly string[]).includes(input.topic)) return { ok: false, reason: "topic" };
   const text = input.text.trim();
   if (text.length === 0) return { ok: false, reason: "empty" };
   if (text.length > MAX_TEXT) return { ok: false, reason: "too-long" };
-  return { ok: true, value: { stage: input.stage, topic: input.topic, text } };
+  return { ok: true, value: { level: input.level, topic: input.topic, text } };
 }
 
 export function createRequestsService(deps: Deps) {

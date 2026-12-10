@@ -1,11 +1,12 @@
 import "server-only";
 import { db } from "@/lib/db";
 import { getLanguageBySlug } from "@/lib/languages";
+import { freeIdsFor } from "@/lib/access/store";
+import { accessOf } from "@/lib/access/free-set";
 import { learnerThumbnails } from "@/lib/thumbnails/select";
 import { buildGlossaryIndex, linkWords, type GlossaryIndex } from "./glossary-link";
 import { toGlossaryEntry, toHost, toTranscriptLines, toVideoOrNull, type LearnerVideo, type PublicHost } from "./mappers";
 import type { Glossary } from "./schema";
-import { stageOrder } from "./taxonomy";
 import type { TranscriptLine, TranscriptView } from "./transcript";
 
 // What learners see. Every video read here goes through `approvedOnly`, and no function takes a status, so a video that
@@ -15,30 +16,36 @@ import type { TranscriptLine, TranscriptView } from "./transcript";
 /** The one filter every learner-facing video query uses (constitution VIII). A soft-deleted video is never shown either. */
 export const approvedOnly = { status: "APPROVED", deletedAt: null } as const;
 
-type VideoRowIn = Parameters<typeof toVideoOrNull>[0];
-/** Maps rows to learner videos, leaving out any row that cannot be shown. */
-const toVideos = (rows: readonly VideoRowIn[]): LearnerVideo[] => rows.flatMap((row) => toVideoOrNull(row) ?? []);
+type VideoRowIn = Parameters<typeof toVideoOrNull>[0] & { id: string };
+/** Maps rows to learner videos, leaving out any row that cannot be shown. Access comes from the derived free set. */
+const toVideos = (rows: readonly VideoRowIn[], free: ReadonlySet<string>): LearnerVideo[] =>
+  rows.flatMap((row) => toVideoOrNull(row, accessOf(free, row.id)) ?? []);
 
 /** Languages are addressed by slug in URLs and stored by code; an unknown slug has no content. */
 const codeOf = (slug: string): string | undefined => getLanguageBySlug(slug)?.code;
 
-const byStageThenTitle = (a: LearnerVideo, b: LearnerVideo) =>
-  stageOrder(a.stage) - stageOrder(b.stage) || a.title.localeCompare(b.title);
+/** Library order: by level, then the owner's order inside the level (the order the free set follows), then title. */
+const byLevelThenOrder = (order: ReadonlyMap<string, number>) => (a: LearnerVideo, b: LearnerVideo) =>
+  a.level - b.level || (order.get(a.slug) ?? 0) - (order.get(b.slug) ?? 0) || a.title.localeCompare(b.title);
+const orderOf = (rows: readonly { slug: string; levelOrder: number }[]) => new Map(rows.map((r) => [r.slug, r.levelOrder]));
 
 const withHost = { host: { select: { slug: true } }, ...learnerThumbnails } as const;
 
 export async function getVideos(language: string): Promise<LearnerVideo[]> {
   const languageCode = codeOf(language);
   if (!languageCode) return [];
-  const rows = await db().video.findMany({ where: { languageCode, ...approvedOnly }, include: withHost });
-  return toVideos(rows).sort(byStageThenTitle);
+  const [rows, free] = await Promise.all([
+    db().video.findMany({ where: { languageCode, ...approvedOnly }, include: withHost }),
+    freeIdsFor(languageCode),
+  ]);
+  return toVideos(rows, free).sort(byLevelThenOrder(orderOf(rows)));
 }
 
 /** What the frame route needs for one Approved video, or null for anything else (a missing video and a hidden one look the same). */
 export async function getVideoForFrame(videoId: string) {
   return db().video.findFirst({
     where: { id: videoId, ...approvedOnly },
-    select: { id: true, playbackId: true, durationSeconds: true, access: true, thumbnailMoment: true },
+    select: { id: true, languageCode: true, playbackId: true, durationSeconds: true, thumbnailMoment: true },
   });
 }
 
@@ -46,7 +53,8 @@ export async function getVideo(language: string, slug: string): Promise<LearnerV
   const languageCode = codeOf(language);
   if (!languageCode) return undefined;
   const row = await db().video.findFirst({ where: { languageCode, slug, ...approvedOnly }, include: withHost });
-  return row ? (toVideoOrNull(row) ?? undefined) : undefined;
+  if (!row) return undefined;
+  return toVideoOrNull(row, accessOf(await freeIdsFor(languageCode), row.id)) ?? undefined;
 }
 
 /**
@@ -73,11 +81,11 @@ export async function getHost(language: string, slug: string): Promise<PublicHos
 export async function getVideosByHost(language: string, hostSlug: string): Promise<LearnerVideo[]> {
   const languageCode = codeOf(language);
   if (!languageCode) return [];
-  const rows = await db().video.findMany({
-    where: { languageCode, host: { slug: hostSlug }, ...approvedOnly },
-    include: withHost,
-  });
-  return toVideos(rows).sort(byStageThenTitle);
+  const [rows, free] = await Promise.all([
+    db().video.findMany({ where: { languageCode, host: { slug: hostSlug }, ...approvedOnly }, include: withHost }),
+    freeIdsFor(languageCode),
+  ]);
+  return toVideos(rows, free).sort(byLevelThenOrder(orderOf(rows)));
 }
 
 export async function getTranscript(language: string, videoSlug: string): Promise<TranscriptLine[] | undefined> {
@@ -129,4 +137,22 @@ export async function getTranscriptView(language: string, videoSlug: string): Pr
     return { start: line.start, end: line.end, segments, transliteration: line.transliteration, english: line.english };
   });
   return { lines: view, entries };
+}
+
+/**
+ * What the public preview page shows for a LIVE video (spec 017, FR-049): the video, its description and its host. Anything that is not
+ * live answers undefined, the same as a missing video. No playback id or token is ever part of the answer.
+ */
+export async function getVideoPreview(language: string, slug: string): Promise<{ video: Omit<LearnerVideo, "playbackId">; description: string | null; host: PublicHost } | undefined> {
+  const languageCode = codeOf(language);
+  if (!languageCode) return undefined;
+  const row = await db().video.findFirst({ where: { languageCode, slug, ...approvedOnly }, include: withHost });
+  if (!row) return undefined;
+  const video = toVideoOrNull(row, accessOf(await freeIdsFor(languageCode), row.id));
+  if (!video) return undefined;
+  const host = await getHost(language, video.host);
+  if (!host) return undefined; // every video shows its host
+  const { playbackId: _playbackId, ...safe } = video;
+  void _playbackId;
+  return { video: safe, description: row.description, host };
 }

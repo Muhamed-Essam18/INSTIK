@@ -66,7 +66,7 @@ button{font-family:inherit}
           <p style="margin: 0; font-size: 18px; line-height: 28px; color: #5b6478">A rough guess is fine. You can change it any time.</p>
         </div>
         <div role="radiogroup" aria-label="Your level" style="display: flex; flex-direction: column; gap: 12px">
-          <sc-for list="{{ levels }}" as="l" hint-placeholder-count="4">
+          <sc-for list="{{ levels }}" as="l" hint-placeholder-count="5">
             <button role="radio" aria-checked="{{ l.checked }}" onClick="{{ l.pick }}" style="{{ l.style }}">
               <span style="display: flex; flex-direction: column; flex-grow: 1; text-align: left">
                 <span style="font-size: 18px; line-height: 26px; font-weight: 600">{{ l.title }}</span>
@@ -135,9 +135,10 @@ class Component extends DCLogic {
     const opt = (on) => 'display: flex; align-items: center; gap: 16px; padding: 18px 22px; border-radius: 24px; cursor: pointer; color: #1b2340; background: #ffffff; ' + (on ? 'border: 2px solid #1b2340' : 'border: 2px solid #ffffff');
     const levels = [
       { id: 'none', title: 'None at all', sub: 'Maybe a word or two', stage: 'Hear it' },
-      { id: 'few', title: 'Some words and phrases', sub: 'Greetings, numbers, a few songs', stage: 'Hear it' },
+      { id: 'few', title: 'Some words and phrases', sub: 'Greetings, numbers, a few songs', stage: 'Catch it' },
       { id: 'slow', title: 'I can follow slow, simple talk', sub: 'With visuals and context', stage: 'Follow it' },
-      { id: 'most', title: 'I understand a lot of everyday talk', sub: 'But fast speech loses me', stage: 'Understand it' }
+      { id: 'most', title: 'I understand a lot of everyday talk', sub: 'But fast speech loses me', stage: 'Get it' },
+      { id: 'normal', title: 'I follow Egyptians at normal speed', sub: 'Films and chats, with some gaps', stage: 'Understand it' }
     ].map((l) => ({ ...l, checked: s.level === l.id ? 'true' : 'false', style: opt(s.level === l.id), pick: () => this.setState({ level: l.id }) }));
     const times = ['10', '20', '30', '60'].map((m) => ({
       label: m + ' min',

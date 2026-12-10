@@ -2,17 +2,17 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LibraryBrowser } from "@/components/library/LibraryBrowser";
 import type { LibraryVideo } from "@/lib/content/search";
-import type { StageSlug, TopicSlug } from "@/lib/content/taxonomy";
+import type { TopicSlug } from "@/lib/content/taxonomy";
 import { normalizeForSearch } from "@/lib/text/normalize";
 
 afterEach(cleanup);
 
-function make(slug: string, title: string, titleAr: string, stage: StageSlug, stageLabel: string, topic: TopicSlug, host: string): LibraryVideo {
+function make(slug: string, title: string, titleAr: string, level: LibraryVideo["level"], levelName: string, topic: TopicSlug, host: string): LibraryVideo {
   return {
     slug,
     title,
-    stage,
-    stageLabel,
+    level,
+    levelName,
     topic,
     minutes: 5,
     hostName: host,
@@ -24,12 +24,12 @@ function make(slug: string, title: string, titleAr: string, stage: StageSlug, st
 }
 
 const videos = [
-  make("family", "My family", "أُسْرَتِي", "hear-it", "Hear it", "family", "Salma"),
-  make("cafe", "At the café", "في الكَافِيه", "follow-it", "Follow it", "food", "Salma"),
-  make("bread", "Buying bread", "العِيش", "follow-it", "Follow it", "food", "Omar"),
-  make("corniche", "A walk", "الكُورْنِيش", "follow-it", "Follow it", "getting-around", "Salma"),
-  make("microbus", "Taking a microbus", "المِيكْروباص", "follow-it", "Follow it", "getting-around", "Omar"),
-  make("ramadan", "Ramadan nights", "رَمَضَان", "understand-it", "Understand it", "culture", "Salma"),
+  make("family", "My family", "أُسْرَتِي", 1, "Hear it", "family", "Salma"),
+  make("cafe", "At the café", "في الكَافِيه", 3, "Follow it", "food", "Salma"),
+  make("bread", "Buying bread", "العِيش", 3, "Follow it", "food", "Omar"),
+  make("corniche", "A walk", "الكُورْنِيش", 3, "Follow it", "getting-around", "Salma"),
+  make("microbus", "Taking a microbus", "المِيكْروباص", 3, "Follow it", "getting-around", "Omar"),
+  make("ramadan", "Ramadan nights", "رَمَضَان", 5, "Understand it", "culture", "Salma"),
 ];
 
 const setup = () => render(<LibraryBrowser languageSlug="arabic-egyptian" videos={videos} />);
@@ -44,8 +44,8 @@ describe("LibraryBrowser filters", () => {
   it("starts on Follow it with the count line and the end message", () => {
     setup();
     expect(cards()).toHaveLength(4);
-    expect(status()).toBe("4 videos at Follow it. Your stage is Follow it.");
-    expect(select("Stage").value).toBe("follow-it");
+    expect(status()).toBe("4 videos at Follow it. Your stage is Follow it. The first 3 videos of every stage are free.");
+    expect(select("Stage").value).toBe("3");
     expect(select("Topic").value).toBe("");
     expect(screen.getByText("That's everything for this stage. New videos arrive every week.")).toBeTruthy();
   });
@@ -61,14 +61,14 @@ describe("LibraryBrowser filters", () => {
 
   it("switches stage", () => {
     setup();
-    choose("Stage", "hear-it");
+    choose("Stage", "1");
     expect(cards()).toHaveLength(1);
-    expect(select("Stage").value).toBe("hear-it");
+    expect(select("Stage").value).toBe("1");
   });
 
   it("shows the empty message for a stage with no videos", () => {
     setup();
-    choose("Stage", "join-in");
+    choose("Stage", "6");
     expect(cards()).toHaveLength(0);
     expect(status()).toBe("No videos at Join in yet. They are on the way.");
   });
@@ -111,7 +111,7 @@ describe("LibraryBrowser search", () => {
 
   it("returns to the stage and topic view when cleared", () => {
     setup();
-    choose("Stage", "understand-it");
+    choose("Stage", "5");
     search("cafe");
     expect(cards()).toHaveLength(1);
     search("");

@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { stages, topics } from "@/lib/content/taxonomy";
+import { topics } from "@/lib/content/taxonomy";
+import { LEVELS_ALL, levelLabel } from "@/lib/levels/rules";
 import { createRequest } from "@/lib/requests/actions";
 import { MAX_TEXT } from "@/lib/requests/service";
 
@@ -19,7 +20,7 @@ export function RequestForm() {
     setPending(true);
     setMessage(undefined);
     try {
-      const result = await createRequest({ stage: String(data.get("stage") ?? ""), topic: String(data.get("topic") ?? ""), text: String(data.get("text") ?? "") });
+      const result = await createRequest({ level: Number(data.get("level") ?? 0), topic: String(data.get("topic") ?? ""), text: String(data.get("text") ?? "") });
       if (result.ok) form.reset();
       setMessage({ ok: result.ok, text: result.message });
       router.refresh();
@@ -41,13 +42,13 @@ export function RequestForm() {
       <div className="grid gap-space-4 sm:grid-cols-2">
         <label className="flex flex-col gap-space-1 text-label text-ink">
           Stage
-          <select name="stage" defaultValue="" className={input}>
+          <select name="level" defaultValue="" className={input}>
             <option value="" disabled>
               Choose a stage
             </option>
-            {stages.map((s) => (
-              <option key={s.slug} value={s.slug}>
-                {s.label}
+            {LEVELS_ALL.map((l) => (
+              <option key={l} value={l}>
+                {levelLabel(l)}
               </option>
             ))}
           </select>

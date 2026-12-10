@@ -3,7 +3,8 @@
 
 import { getLanguageByCode, isAvailable } from "@/lib/languages";
 import type { VideoStatusName } from "@/lib/content/status";
-import { stageSlugs, topicSlugs } from "@/lib/content/taxonomy";
+import { topicSlugs } from "@/lib/content/taxonomy";
+import { isLevelNumber } from "@/lib/levels/rules";
 import { UPLOAD_GIVE_UP_SECONDS } from "./limits";
 
 export const TITLE_MAX = 120;
@@ -44,7 +45,8 @@ export type DisplayKey =
   | "in-review"
   | "changes-requested"
   | "rejected"
-  | "live";
+  | "live"
+  | "removed";
 
 export type PendingKey = "new-version-processing" | "new-version-ready" | "new-version-unfinished";
 
@@ -65,6 +67,7 @@ const labels: Record<DisplayKey, string> = {
   "changes-requested": "Changes requested",
   rejected: "Rejected",
   live: "Live",
+  removed: "Taken off the site",
 };
 
 const pendingLabels: Record<PendingKey, string> = {
@@ -96,6 +99,8 @@ export function displayStatus(video: VideoFacts, now: Date): Display {
       return make("rejected");
     case "APPROVED":
       return make("live");
+    case "REMOVED":
+      return make("removed");
     case "CHANGES_REQUESTED": {
       if (video.pendingReadyAt) return make("changes-requested", "new-version-ready");
       if (video.hasPendingAsset) return make("changes-requested", "new-version-processing");
@@ -194,12 +199,12 @@ export function canDelete(video: VideoFacts, now: Date): boolean {
 export type Details = {
   title?: string | null;
   description?: string | null;
-  proposedStage?: string | null;
+  proposedLevel?: number | null;
   topic?: string | null;
   languageCode?: string | null;
 };
 
-export type ProblemField = "title" | "description" | "proposedStage" | "topic" | "languageCode" | "checklist" | "host" | "upload";
+export type ProblemField = "title" | "description" | "proposedLevel" | "topic" | "languageCode" | "checklist" | "host" | "upload";
 export type Problem = { field: ProblemField; message: string };
 
 export type SubmitContext = {
@@ -223,8 +228,8 @@ export function submitProblems(details: Details, context: SubmitContext): Proble
   else if (description.length > DESCRIPTION_MAX) {
     problems.push({ field: "description", message: `Keep the description to ${DESCRIPTION_MAX} characters.` });
   }
-  if (!details.proposedStage || !(stageSlugs as readonly string[]).includes(details.proposedStage)) {
-    problems.push({ field: "proposedStage", message: "Choose the stage this video is for." });
+  if (!isLevelNumber(details.proposedLevel)) {
+    problems.push({ field: "proposedLevel", message: "Choose the stage this video is for." });
   }
   if (!details.topic || !(topicSlugs as readonly string[]).includes(details.topic)) {
     problems.push({ field: "topic", message: "Choose a topic." });

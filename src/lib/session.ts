@@ -44,7 +44,7 @@ export async function requireProfile(
     where: { userId_languageCode: { userId: learner.id, languageCode } },
   });
   if (!row) redirect(addLanguagePath(languageCode, returnTo));
-  return { learner, profile: { languageCode: row.languageCode, stage: row.stage, minutesPerDay: row.minutesPerDay } };
+  return { learner, profile: { languageCode: row.languageCode, level: row.level as Profile["level"], minutesPerDay: row.minutesPerDay } };
 }
 
 /**

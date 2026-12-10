@@ -26,7 +26,7 @@ const heartbeatInput = z.object({
 });
 
 export type HeartbeatActionResult =
-  | { ok: true; accepted: number; totalSeconds: number; todaySeconds: number; today: string; stage: string; chime: boolean }
+  | { ok: true; accepted: number; totalSeconds: number; todaySeconds: number; today: string; level: number; chime: boolean }
   | { ok: false; code: "no-profile" | "unknown-video" | "invalid" | "rejected" };
 
 /** Records one counted interval of watching. The server decides how much of it to accept. */
@@ -59,7 +59,7 @@ export async function endOfVideo(input: unknown): Promise<EndOfVideoActionResult
 }
 
 export type ManualActionResult =
-  | { ok: true; totalSeconds: number; stage: string }
+  | { ok: true; totalSeconds: number; level: number }
   | { ok: false; code: "invalid-minutes" | "invalid-date" | "too-many" | "no-profile" | "invalid" };
 
 /** Adds time spent outside Instik. It is stored as the learner's own entry and shown as "Added by you". */
@@ -80,7 +80,7 @@ export async function addManualTime(input: unknown): Promise<ManualActionResult>
 
 export type RemoveActionResult = { ok: true; totalSeconds: number; languageCode: string } | { ok: false; code: "not-found" | "invalid" };
 
-/** Removes one of the learner's own added entries. Never moves the stage back. */
+/** Removes one of the learner's own added entries. Never moves the level back. */
 export async function removeManualTime(input: unknown): Promise<RemoveActionResult> {
   const parsed = z.object({ id: z.string().min(1).max(40) }).safeParse(input);
   if (!parsed.success) return { ok: false, code: "invalid" };

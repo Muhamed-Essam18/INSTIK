@@ -17,7 +17,7 @@ const optionalText = (max: number) => z.string().max(max).nullish();
 const detailsSchema = z.object({
   title: optionalText(TITLE_MAX * 2),
   description: optionalText(DESCRIPTION_MAX * 2),
-  proposedStage: optionalText(40),
+  proposedLevel: z.number().int().min(1).max(7).nullish(),
   topic: optionalText(40),
 });
 

@@ -9,7 +9,7 @@ import { addLanguage } from "@/lib/learner/actions";
 import {
   DEFAULT_LEVEL,
   DEFAULT_MINUTES,
-  stageForLevel,
+  levelForSelf,
   type Level,
   type Minutes,
   type OfferState,
@@ -43,7 +43,7 @@ export function AddLanguageFlow({ offers, preselected, returnTo }: Props) {
     try {
       const result = await addLanguage({
         languageCode: language.code,
-        stage: stageForLevel(level),
+        level: levelForSelf(level),
         minutesPerDay: minutes,
       });
       if (result.ok) {

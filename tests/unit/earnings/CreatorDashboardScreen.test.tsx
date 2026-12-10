@@ -27,8 +27,8 @@ const base: DashboardData = {
     { label: "Nov 10", count: 310, current: true },
   ],
   top: [
-    { videoId: "v1", title: "At the café", stage: "follow-it", views: 540, watchSeconds: 61 * 3600, completion: 0.74, answers: { mostly: 70, some: 22, notYet: 8 } },
-    { videoId: "v2", title: "My family", stage: "hear-it", views: 410, watchSeconds: 29 * 3600, completion: 0.81, answers: { mostly: 78, some: 18, notYet: 4 } },
+    { videoId: "v1", title: "At the café", level: 3, views: 540, watchSeconds: 61 * 3600, completion: 0.74, answers: { mostly: 70, some: 22, notYet: 8 } },
+    { videoId: "v2", title: "My family", level: 1, views: 410, watchSeconds: 29 * 3600, completion: 0.81, answers: { mostly: 78, some: 18, notYet: 4 } },
   ],
   earnings: {
     estimateCents: 41_250,
@@ -37,8 +37,8 @@ const base: DashboardData = {
     nextPayoutDay: "2026-12-05",
   },
   requests: [
-    { id: "r1", stage: "follow-it", topic: "food", text: "Cooking at home, ordering street food." },
-    { id: "r2", stage: "hear-it", topic: "daily-life", text: "Short, very slow videos with objects on the table." },
+    { id: "r1", level: 3, topic: "food", text: "Cooking at home, ordering street food." },
+    { id: "r2", level: 1, topic: "daily-life", text: "Short, very slow videos with objects on the table." },
   ],
 };
 

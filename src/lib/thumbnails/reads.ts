@@ -1,5 +1,7 @@
 import "server-only";
 import { db } from "@/lib/db";
+import { accessOf } from "@/lib/access/free-set";
+import { freeIdsFor } from "@/lib/access/store";
 import { approvedOnly } from "@/lib/content";
 import { learnerThumbnails } from "./select";
 import { resolveForVideo, type ThumbnailRow } from "./resolve";
@@ -21,13 +23,13 @@ export type LearnerThumbnailInput = {
 
 /** For each Approved video in a language: what the resolver needs, and what it gives. */
 export async function thumbnailInputs(languageCode: string): Promise<LearnerThumbnailInput[]> {
+  const free = await freeIdsFor(languageCode);
   const rows = await db().video.findMany({
     where: { languageCode, ...approvedOnly },
     select: {
       id: true,
       playbackId: true,
       durationSeconds: true,
-      access: true,
       thumbnailMoment: true,
       thumbnailVersion: true,
       ...learnerThumbnails,
@@ -40,7 +42,7 @@ export async function thumbnailInputs(languageCode: string): Promise<LearnerThum
     thumbnailVersion: row.thumbnailVersion,
     durationSeconds: row.durationSeconds,
     playbackId: row.playbackId,
-    access: row.access === "FREE" ? "free" : "full",
+    access: accessOf(free, row.id),
     resolved: resolveForVideo(row),
   }));
 }

@@ -75,9 +75,9 @@ describe("getQueue", () => {
   });
 
   it("shows the final stage when set, else the proposal", async () => {
-    const t = setupReview({ videos: [video({ id: "a", stage: "follow-it", proposedStage: "hear-it" }), video({ id: "b" })] });
+    const t = setupReview({ videos: [video({ id: "a", level: 3, proposedLevel: 1 }), video({ id: "b" })] });
     const q = await t.service.getQueue(owner, { list: "review" });
-    expect(q.rows.find((r) => r.id === "a")!.stage).toBe("follow-it");
-    expect(q.rows.find((r) => r.id === "b")!.stage).toBe("hear-it");
+    expect(q.rows.find((r) => r.id === "a")!.level).toBe(3);
+    expect(q.rows.find((r) => r.id === "b")!.level).toBe(1);
   });
 });

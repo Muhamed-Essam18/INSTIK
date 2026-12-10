@@ -5,7 +5,12 @@ import { billingEnabled } from "@/lib/billing/enabled";
 import { periodSchema } from "@/lib/billing/schemas";
 import { getFullAccess } from "@/lib/billing/subscription";
 import { billingStartPath, onboardingPath, pricingPath, settingsPath } from "@/lib/routes";
+import { checkAndRecord, rateKey, tooManyMessage } from "@/lib/ratelimit";
 import { getLearner } from "@/lib/session";
+
+const tooMany = (retryAfterSeconds: number) =>
+  new Response(tooManyMessage(retryAfterSeconds), { status: 429, headers: { "Retry-After": String(retryAfterSeconds), "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+
 
 // GET /billing/start?period=monthly|yearly: sends the learner to Stripe Checkout for that period.
 // Creating a Checkout Session is not a charge; the learner still enters and confirms payment on Stripe's page.
@@ -21,6 +26,9 @@ export async function GET(request: NextRequest) {
   // A signed-out visitor signs up first and comes back to this address, with the same period.
   const learner = await getLearner();
   if (!learner) return go(onboardingPath(billingStartPath(period.data)));
+
+  const limit = await checkAndRecord("billing-start", rateKey("user", learner.id));
+  if (!limit.ok) return tooMany(limit.retryAfterSeconds);
 
   if ((await getFullAccess(learner.id)).full) return go(settingsPath());
 

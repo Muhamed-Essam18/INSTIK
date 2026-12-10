@@ -97,13 +97,13 @@ describe("parseDraft", () => {
 
 describe("toProfileInput", () => {
   it("turns a complete draft into the profile that will be created", () => {
-    expect(toProfileInput(complete)).toEqual({ languageCode: "arz", stage: "HEAR_IT", minutesPerDay: 30 });
+    expect(toProfileInput(complete)).toEqual({ languageCode: "arz", level: 2, minutesPerDay: 30 });
     expect(toProfileInput({ ...complete, level: "slow", minutes: 60 })).toEqual({
       languageCode: "arz",
-      stage: "FOLLOW_IT",
+      level: 3,
       minutesPerDay: 60,
     });
-    expect(toProfileInput({ ...complete, level: "most", minutes: 10 })?.stage).toBe("UNDERSTAND_IT");
+    expect(toProfileInput({ ...complete, level: "most", minutes: 10 })?.level).toBe(4);
   });
 
   it("is undefined while any answer is missing", () => {

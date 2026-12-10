@@ -62,14 +62,8 @@ export const landing = {
   },
   stages: {
     label: "Roadmap",
-    title: "Four stages. Honest estimates.",
-    body: "Hours are estimates, not promises. Everyone moves at their own pace.",
-    items: [
-      { name: "Hear it", body: () => "Get used to the sounds and first words." },
-      { name: "Follow it", body: (languageName: string) => `Follow slow, everyday ${languageName}.` },
-      { name: "Understand it", body: () => "Understand natural speech on familiar topics." },
-      { name: "Join in", body: () => "Start speaking when it comes naturally." },
-    ],
+    title: "Seven stages. Honest estimates.",
+    body: (languageName: string) => `Hours are estimates, not promises. Everyone moves at their own pace in ${languageName}.`,
   },
   isThisAi: {
     title: "Is this AI?",

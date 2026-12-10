@@ -15,8 +15,8 @@ import {
 const kinds: ActorKind[] = ["system", "creator", "owner"];
 
 describe("the status path", () => {
-  it("has seven statuses", () => {
-    expect(videoStatuses).toHaveLength(7);
+  it("has eight statuses (REMOVED added in spec 17)", () => {
+    expect(videoStatuses).toHaveLength(8);
   });
 
   it.each([
@@ -25,8 +25,9 @@ describe("the status path", () => {
     ["PROCESSING", ["IN_REVIEW", "DRAFT"]],
     ["IN_REVIEW", ["APPROVED", "CHANGES_REQUESTED", "REJECTED"]],
     ["CHANGES_REQUESTED", ["UPLOADING", "IN_REVIEW"]],
-    ["APPROVED", []],
+    ["APPROVED", ["REMOVED"]],
     ["REJECTED", []],
+    ["REMOVED", []],
   ] as [VideoStatusName, VideoStatusName[]][])("%s can only go to %j", (from, next) => {
     expect([...allowedNext(from)].sort()).toEqual([...next].sort());
   });

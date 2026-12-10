@@ -41,7 +41,7 @@ const answer = { languageCode: "arz", videoSlug: "a-day-at-a-wedding", answer: "
 
 beforeEach(() => {
   Object.values(mocks).forEach((m) => m.mockReset());
-  mocks.recordHeartbeat.mockResolvedValue({ ok: true, accepted: 10, totalSeconds: 10, todaySeconds: 10, stage: "HEAR_IT", chime: false });
+  mocks.recordHeartbeat.mockResolvedValue({ ok: true, accepted: 10, totalSeconds: 10, todaySeconds: 10, level: 1, chime: false });
   mocks.endOfVideo.mockResolvedValue({ ok: true, showDone: false });
   mocks.saveAnswer.mockResolvedValue("ok");
 });

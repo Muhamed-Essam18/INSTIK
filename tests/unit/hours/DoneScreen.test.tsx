@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({ view: vi.fn() }));
 vi.mock("@/lib/session", () => ({
   requireProfile: async (code: string) => ({
     learner: { id: "u1", email: "a@example.com", name: null, image: null },
-    profile: { languageCode: code, stage: "FOLLOW_IT", minutesPerDay: 20 },
+    profile: { languageCode: code, level: 3, minutesPerDay: 20 },
   }),
 }));
 vi.mock("@/lib/hours/queries", () => ({ getDoneView: mocks.view }));

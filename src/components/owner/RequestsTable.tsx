@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { stages, topics, type StageSlug, type TopicSlug } from "@/lib/content/taxonomy";
+import { topics, type TopicSlug } from "@/lib/content/taxonomy";
+import { LEVELS_ALL, isLevelNumber, levelLabel, levelName as nameOf } from "@/lib/levels/rules";
 import { closeRequest, editRequest } from "@/lib/requests/actions";
 import { MAX_TEXT, type RequestRecord } from "@/lib/requests/service";
 
@@ -11,7 +12,7 @@ const td = "px-space-4 py-space-3 align-top";
 const input = "min-h-11 w-full rounded-sm border border-slate bg-paper px-space-3 text-body text-ink focus-visible:outline-ink";
 const button = "inline-flex min-h-11 items-center justify-center rounded-md border border-slate bg-paper px-space-4 text-label text-ink disabled:opacity-60";
 
-const stageName = (slug: string) => stages.find((s) => s.slug === (slug as StageSlug))?.label ?? slug;
+const levelName = (level: number) => (isLevelNumber(level) ? nameOf(level) : String(level));
 const topicName = (slug: string) => topics.find((t) => t.slug === (slug as TopicSlug))?.label ?? slug;
 
 /** Every request, newest first, at most 100. Open ones can be edited or closed; closed ones are dimmed, labelled "Closed" and stay for the record. */
@@ -78,7 +79,7 @@ export function RequestsTable({ requests }: { requests: readonly RequestRecord[]
                         event.preventDefault();
                         const data = new FormData(event.currentTarget);
                         void run(r.id, () =>
-                          editRequest({ id: r.id, stage: String(data.get("stage") ?? ""), topic: String(data.get("topic") ?? ""), text: String(data.get("text") ?? "") }),
+                          editRequest({ id: r.id, level: Number(data.get("level") ?? 0), topic: String(data.get("topic") ?? ""), text: String(data.get("text") ?? "") }),
                         );
                       }}
                       className="flex flex-col gap-space-3"
@@ -86,10 +87,10 @@ export function RequestsTable({ requests }: { requests: readonly RequestRecord[]
                       <div className="grid gap-space-3 sm:grid-cols-2">
                         <label className="flex flex-col gap-space-1 text-label text-ink">
                           Stage
-                          <select name="stage" defaultValue={r.stage} className={input}>
-                            {stages.map((s) => (
-                              <option key={s.slug} value={s.slug}>
-                                {s.label}
+                          <select name="level" defaultValue={r.level} className={input}>
+                            {LEVELS_ALL.map((l) => (
+                              <option key={l} value={l}>
+                                {levelLabel(l)}
                               </option>
                             ))}
                           </select>
@@ -129,7 +130,7 @@ export function RequestsTable({ requests }: { requests: readonly RequestRecord[]
             }
             return (
               <tr key={r.id} className={`border-b border-hairline last:border-b-0 ${open ? "" : "opacity-60"}`}>
-                <td className={td}>{stageName(r.stage)}</td>
+                <td className={td}>{levelName(r.level)}</td>
                 <td className={td}>{topicName(r.topic)}</td>
                 <td className={td}>{r.text}</td>
                 <td className={td}>

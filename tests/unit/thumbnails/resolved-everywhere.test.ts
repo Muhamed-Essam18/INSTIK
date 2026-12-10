@@ -19,7 +19,7 @@ const owner: Actor = { id: "boss", email: "b@x.com", name: "Boss", role: "owner"
 function setup(extra: Record<string, unknown> = {}) {
   contentDb.reset();
   const host = contentDb.addHost({ languageCode: code, slug: "ann", name: "Ann", userId: "user-ann", story: "s", topics: ["Food"] });
-  return contentDb.addVideo({ languageCode: code, slug: "ann-live", hostId: host.id, status: "APPROVED", playbackId: "pb123", durationSeconds: 60, access: "FULL", ...extra });
+  return contentDb.addVideo({ languageCode: code, slug: "ann-live", hostId: host.id, status: "APPROVED", playbackId: "pb123", durationSeconds: 60, ...extra });
 }
 
 const query = (src: string) => new URL(src, "http://x").search;
@@ -57,7 +57,7 @@ describe("one thumbnail everywhere", () => {
   });
 
   it("keeps the thumbnail of a locked (full access) video, and never puts a Mux id in a page", async () => {
-    const v = setup({ access: "FULL" });
+    const v = setup({ level: 3, levelOrder: 99 });
     const learner = (await getVideo(slug, "ann-live"))?.thumbnail;
     expect(learner?.kind).toBe("frame");
     expect(JSON.stringify([learner, (await getOwnVideo(creator, v.id))?.thumbnail])).not.toContain("pb123");

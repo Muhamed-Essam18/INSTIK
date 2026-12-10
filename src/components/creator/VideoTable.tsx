@@ -44,7 +44,7 @@ export function VideoTable({ rows, filterLabel }: { rows: readonly VideoRow[]; f
                   {row.title}
                 </Link>
               </th>
-              <td className={td}>{row.stage ?? "—"}</td>
+              <td className={td}>{row.level ?? "—"}</td>
               <td className={td}>
                 <StatusBadge display={row.display} />
               </td>

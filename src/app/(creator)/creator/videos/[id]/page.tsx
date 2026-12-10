@@ -9,7 +9,8 @@ import { StatusBadge } from "@/components/creator/StatusBadge";
 import { VersionUpload } from "@/components/creator/VersionUpload";
 import { PageFallback } from "@/components/screens/PageFallback";
 import { getOwnPlayback, getOwnVideo, listStatusHistory } from "@/lib/content/creator-reads";
-import { stageLabel, stages, topicLabel, topics, type StageSlug, type TopicSlug } from "@/lib/content/taxonomy";
+import { topicLabel, topics, type TopicSlug } from "@/lib/content/taxonomy";
+import { isLevelNumber, levelLabel } from "@/lib/levels/rules";
 import { historyItems, mergeHistory, thumbnailHistoryItems } from "@/lib/creator/list";
 import { ThumbnailField } from "@/components/thumbnails/ThumbnailField";
 import { thumbnailFilesEnabled } from "@/lib/thumbnails/file-store";
@@ -24,7 +25,7 @@ export const metadata: Metadata = { title: "Video · Instik creator", robots: { 
 
 type Params = { params: Promise<{ id: string }> };
 
-const stageText = (slug: string | null) => (slug && stages.some((s) => s.slug === slug) ? stageLabel(slug as StageSlug) : null);
+const levelText = (level: number | null) => (isLevelNumber(level) ? levelLabel(level) : null);
 const topicText = (slug: string | null) => (slug && topics.some((t) => t.slug === slug) ? topicLabel(slug as TopicSlug) : null);
 const minutes = (seconds: number | null) => (seconds ? `${Math.max(1, Math.round(seconds / 60))} min` : null);
 
@@ -38,7 +39,7 @@ async function VideoScreen({ params }: Params) {
   const display = displayStatus(video, now);
   const items = mergeHistory(historyItems(history ?? []), thumbnailHistoryItems(thumbnailEvents ?? [], actor.id));
   const tokens = playback ? signPreviewTokens(playback) : null;
-  const meta = [stageText(video.proposedStage ?? video.stage), topicText(video.topic), minutes(video.durationSeconds)].filter(Boolean).join(" · ");
+  const meta = [levelText(video.proposedLevel ?? video.level), topicText(video.topic), minutes(video.durationSeconds)].filter(Boolean).join(" · ");
   // The note shown is the latest history entry's note, and none when that entry has none.
   const note = video.latestNote;
   const changes = canUploadNewVersion(video);
@@ -91,7 +92,7 @@ async function VideoScreen({ params }: Params) {
         <section className="flex flex-col gap-space-4 rounded-lg border border-hairline bg-paper p-space-6">
           <VersionUpload
             videoId={video.id}
-            details={{ title: video.title, description: video.description, proposedStage: video.proposedStage, topic: video.topic }}
+            details={{ title: video.title, description: video.description, proposedLevel: video.proposedLevel, topic: video.topic }}
             pendingLabel={display.pending?.label ?? null}
             failure={video.pendingFailure}
             uploadsEnabled={uploadsEnabled()}

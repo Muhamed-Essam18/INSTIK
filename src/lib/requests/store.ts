@@ -4,9 +4,9 @@ import type { RequestRecord, RequestsStore } from "./service";
 
 // The Prisma side of content requests (spec 11 User Story 6): the one place that queries `ContentRequest`.
 
-const toRecord = (row: { id: string; stage: string; topic: string; text: string; status: "OPEN" | "CLOSED"; createdAt: Date; closedAt: Date | null }): RequestRecord => ({
+const toRecord = (row: { id: string; level: number; topic: string; text: string; status: "OPEN" | "CLOSED"; createdAt: Date; closedAt: Date | null }): RequestRecord => ({
   id: row.id,
-  stage: row.stage,
+  level: row.level,
   topic: row.topic,
   text: row.text,
   status: row.status,
@@ -16,7 +16,7 @@ const toRecord = (row: { id: string; stage: string; topic: string; text: string;
 
 export const prismaRequestsStore: RequestsStore = {
   async insert(row) {
-    await db().contentRequest.create({ data: { stage: row.stage, topic: row.topic, text: row.text, createdById: row.createdById, createdAt: row.at } });
+    await db().contentRequest.create({ data: { level: row.level, topic: row.topic, text: row.text, createdById: row.createdById, createdAt: row.at } });
   },
 
   async update(id, data) {
@@ -24,7 +24,7 @@ export const prismaRequestsStore: RequestsStore = {
     if (!row) return "not-found";
     if (row.status === "CLOSED") return "closed";
     // Guarded by status in the where clause, so a request closed a moment ago is never edited.
-    const result = await db().contentRequest.updateMany({ where: { id, status: "OPEN" }, data: { stage: data.stage, topic: data.topic, text: data.text } });
+    const result = await db().contentRequest.updateMany({ where: { id, status: "OPEN" }, data: { level: data.level, topic: data.topic, text: data.text } });
     return result.count === 1 ? "updated" : "closed";
   },
 

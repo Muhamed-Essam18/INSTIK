@@ -35,14 +35,14 @@ export function parseChecks(json: unknown): Checks {
 
 export const allTicked = (checks: Checks): boolean => checkKeys.every((k) => checks[k]);
 
-export type ApproveProblem = "not-in-review" | "checklist" | "no-transcript" | "not-ready" | "no-stage";
+export type ApproveProblem = "not-in-review" | "checklist" | "no-transcript" | "not-ready" | "no-level";
 
 /** What stops an approval, by name. An empty list means the video may be approved. */
 export function approveProblems(input: {
   status: string;
   checks: Checks;
   segmentCount: number;
-  stage: string | null;
+  level: number | null;
   title: string;
   topic: string | null;
   durationSeconds: number | null;
@@ -52,7 +52,7 @@ export function approveProblems(input: {
   const problems: ApproveProblem[] = [];
   if (!allTicked(input.checks)) problems.push("checklist");
   if (input.segmentCount < 1) problems.push("no-transcript");
-  if (!input.stage) problems.push("no-stage");
+  if (!input.level) problems.push("no-level");
   const ready = input.title.trim() !== "" && !!input.topic && (input.durationSeconds ?? 0) > 0 && !!input.playbackId;
   if (!ready) problems.push("not-ready");
   return problems;

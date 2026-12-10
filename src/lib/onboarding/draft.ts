@@ -4,7 +4,7 @@ import {
   DEFAULT_MINUTES,
   isLevel,
   isValidMinutes,
-  stageForLevel,
+  levelForSelf,
   type Level,
   type Minutes,
   type Profile,
@@ -65,5 +65,5 @@ export function parseDraft(raw: unknown, languageCodes: readonly string[]): Draf
 /** The profile this draft becomes once there is an account, or undefined while it is incomplete. */
 export function toProfileInput(draft: Draft): Profile | undefined {
   if (!draft.language || !draft.level || !draft.minutes) return undefined;
-  return { languageCode: draft.language, stage: stageForLevel(draft.level), minutesPerDay: draft.minutes };
+  return { languageCode: draft.language, level: levelForSelf(draft.level), minutesPerDay: draft.minutes };
 }

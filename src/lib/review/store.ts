@@ -24,9 +24,8 @@ const videoSelect = {
   title: true,
   topic: true,
   status: true,
-  stage: true,
-  proposedStage: true,
-  access: true,
+  level: true,
+  proposedLevel: true,
   durationSeconds: true,
   playbackId: true,
   reviewChecks: true,
@@ -54,9 +53,8 @@ const toVideo = (row: VideoRow): ReviewVideo => ({
   title: row.title,
   topic: row.topic,
   status: row.status as VideoStatusName,
-  stage: row.stage,
-  proposedStage: row.proposedStage,
-  access: row.access,
+  level: row.level,
+  proposedLevel: row.proposedLevel,
   durationSeconds: row.durationSeconds,
   playbackId: row.playbackId,
   checks: parseChecks(row.reviewChecks),
@@ -111,8 +109,8 @@ const makeTx = (p: Db): ReviewTx => ({
   async setChecks(videoId, checks) {
     await p.video.update({ where: { id: videoId }, data: { reviewChecks: checks } });
   },
-  async setClassification(videoId, { stage, access }) {
-    await p.video.update({ where: { id: videoId }, data: { stage, access } });
+  async setClassification(videoId, { level }) {
+    await p.video.update({ where: { id: videoId }, data: { level } });
   },
   async insertSegment(videoId, input, position) {
     return toSegment(await p.transcriptSegment.create({ data: segmentData(videoId, input, position) }));
@@ -144,9 +142,19 @@ const makeTx = (p: Db): ReviewTx => ({
   },
   async setStatus(videoId, from, to, final) {
     // Conditional on the status the decision was made from: two decisions from the same status cannot both win.
+    // An approval puts the video at the end of its level's order (the free set follows the order, never a flag).
+    let placement: { level: number; levelOrder: number } | undefined;
+    if (final) {
+      const video = await p.video.findUnique({ where: { id: videoId }, select: { languageCode: true } });
+      const last = await p.video.aggregate({
+        _max: { levelOrder: true },
+        where: { languageCode: video?.languageCode, level: final.level, status: "APPROVED", deletedAt: null, id: { not: videoId } },
+      });
+      placement = { level: final.level, levelOrder: (last._max.levelOrder ?? -1) + 1 };
+    }
     const changed = await p.video.updateMany({
       where: { id: videoId, status: from },
-      data: { status: to, ...(final ? { stage: final.stage, access: final.access } : {}) },
+      data: { status: to, ...(placement ?? {}) },
     });
     return changed.count === 1;
   },
@@ -170,8 +178,8 @@ const queueRow = (row: VideoRow & { _count: { segments: number }; events: { crea
   id: row.id,
   title: row.title,
   creatorName: row.host.name.trim() || row.host.user?.name?.trim() || "the creator",
-  stage: row.stage,
-  proposedStage: row.proposedStage,
+  level: row.level,
+  proposedLevel: row.proposedLevel,
   durationSeconds: row.durationSeconds,
   segmentCount: row._count.segments,
   thumbnail: thumbnailOf(row),

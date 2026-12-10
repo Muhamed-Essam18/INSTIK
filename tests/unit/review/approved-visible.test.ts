@@ -24,12 +24,11 @@ function newVideo(status = "IN_REVIEW") {
     hostId: host.id,
     status,
     title: "A rainy day in Alexandria",
-    proposedStage: "hear-it",
-    stage: null,
+    proposedLevel: 1,
+    level: null,
     topic: "daily-life",
     durationSeconds: 300,
     playbackId: "pb-1",
-    access: "FULL",
   });
   contentDb.state.segments.push({ videoId: video.id, position: 1, start: 0, end: 4, script: "الدُّنْيا بِتْمَطَّر", transliteration: "id-donya", english: "It rains" });
   return video;
@@ -50,16 +49,16 @@ describe("an approved video is visible at once", () => {
     expect((await getVideo(slug, "rainy-day"))?.title).toBe("A rainy day in Alexandria");
     expect((await getVideos(slug)).map((v) => v.slug)).toContain("rainy-day");
     const library = await getLibraryVideos(slug);
-    expect(filterVideos(library, { stage: "hear-it", topic: null, query: "rainy" }).map((v) => v.slug)).toContain("rainy-day");
+    expect(filterVideos(library, { level: 1, topic: null, query: "rainy" }).map((v) => v.slug)).toContain("rainy-day");
     expect((await getVideosByHost(slug, "new-creator")).map((v) => v.slug)).toEqual(["rainy-day"]);
     expect(await getHost(slug, "new-creator")).toBeDefined();
-    const reference = contentDb.state.videos.find((v) => v.id !== video.id && v.stage === "hear-it" && v.status === "APPROVED")!;
+    const reference = contentDb.state.videos.find((v) => v.id !== video.id && v.level === 1 && v.status === "APPROVED")!;
     expect((await getUpNextVideos(slug, reference.slug)).map((v) => v.slug)).toContain("rainy-day");
     expect(await getTranscript(slug, "rainy-day")).toBeDefined();
     expect((await getTranscriptView(slug, "rainy-day"))?.lines).toHaveLength(1);
     expect(Date.now() - started).toBeLessThan(5000);
     // The final stage is what was proposed, and it was recorded with the owner.
-    expect(contentDb.state.videos.find((v) => v.id === video.id)).toMatchObject({ status: "APPROVED", stage: "hear-it" });
+    expect(contentDb.state.videos.find((v) => v.id === video.id)).toMatchObject({ status: "APPROVED", level: 1 });
     expect(contentDb.state.events.at(-1)).toMatchObject({ toStatus: "APPROVED", actorId: "boss" });
   });
 

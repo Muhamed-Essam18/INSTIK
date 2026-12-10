@@ -35,7 +35,7 @@ button{font-family:inherit}
   </header>
 
   <main style="max-width: 1360px; margin: 0 auto; padding: 40px 32px 80px; display: flex; flex-direction: column; gap: 32px">
-    <a href="Player.dc.html" style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 24px; border-radius: 24px; background: #1b2340; color: #fff4e6; text-decoration: none">
+    <a href="Main.dc.html" style="display: flex; flex-wrap: wrap; align-items: center; gap: 24px; padding: 24px; border-radius: 24px; background: #1b2340; color: #fff4e6; text-decoration: none">
       <span style="width: 200px; aspect-ratio: 16 / 9; border-radius: 14px; background: #ffe1d6; display: flex; align-items: center; justify-content: center">
         <span style="width: 52px; height: 52px; border-radius: 999px; background: #ff6a4d; display: flex; align-items: center; justify-content: center"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" fill="#1b2340"></path></svg></span>
       </span>
@@ -57,7 +57,7 @@ button{font-family:inherit}
     <div style="display: flex; flex-direction: column; gap: 12px">
       <div role="group" aria-label="Stage" style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
         <span style="font-size: 14px; font-weight: 600; width: 64px">Stage</span>
-        <sc-for list="{{ stages }}" as="st" hint-placeholder-count="4">
+        <sc-for list="{{ stages }}" as="st" hint-placeholder-count="7">
           <button onClick="{{ st.pick }}" aria-pressed="{{ st.on }}" style="{{ st.style }}">{{ st.label }}</button>
         </sc-for>
       </div>
@@ -71,14 +71,19 @@ button{font-family:inherit}
       </div>
     </div>
 
-    <p style="margin: 0; font-size: 15px; color: #5b6478">{{ countLine }}</p>
+    <p style="margin: 0; font-size: 15px; color: #5b6478">{{ countLine }} The first 3 videos of every stage are free.</p>
 
     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px">
       <sc-for list="{{ videos }}" as="v" hint-placeholder-count="6">
-        <a href="Player.dc.html" style="display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 24px; background: #ffffff; text-decoration: none; color: #1b2340; box-shadow: 0 1px 2px #1b234014, 0 2px 8px #1b23400f">
+        <a href="Main.dc.html" style="display: flex; flex-direction: column; gap: 12px; padding: 12px; border-radius: 24px; background: #ffffff; text-decoration: none; color: #1b2340; box-shadow: 0 1px 2px #1b234014, 0 2px 8px #1b23400f">
           <span style="{{ v.thumb }}">
             <span style="font-size: 12px; color: #5b6478">[Thumbnail]</span>
-            <span style="padding: 4px 10px; border-radius: 999px; background: #19a38f; font-size: 12px; font-weight: 600; color: #1b2340">{{ v.stage }}</span>
+            <span style="display: flex; gap: 6px; flex-wrap: wrap">
+              <span style="padding: 4px 10px; border-radius: 999px; background: #19a38f; font-size: 12px; font-weight: 600; color: #1b2340">{{ v.stage }}</span>
+              <sc-if value="{{ v.free }}" hint-placeholder-val="{{ true }}">
+                <span style="padding: 4px 10px; border-radius: 999px; background: #1b2340; font-size: 12px; font-weight: 600; color: #fff4e6">Free</span>
+              </sc-if>
+            </span>
           </span>
           <span style="display: flex; flex-direction: column; gap: 2px; padding: 0 4px 4px">
             <span style="font-size: 17px; line-height: 24px; font-weight: 600">{{ v.title }}</span>
@@ -107,19 +112,25 @@ class Component extends DCLogic {
       { title: 'Colours at the market', meta: '6 min · with Omar', stage: 'Hear it', watched: true },
       { title: 'My family', meta: '5 min · with Salma', stage: 'Hear it', watched: true },
       { title: 'Numbers at the fruit stand', meta: '7 min · with Omar', stage: 'Hear it' },
+      { title: 'What is in my bag', meta: '6 min · with Salma', stage: 'Hear it' },
+      { title: 'Morning at home', meta: '7 min · with Omar', stage: 'Catch it' },
+      { title: 'Shapes and sizes', meta: '6 min · with Salma', stage: 'Catch it' },
       { title: 'At the café', meta: '8 min · with Salma', stage: 'Follow it' },
       { title: 'Buying bread at the bakery', meta: '7 min · with Omar', stage: 'Follow it' },
       { title: 'A walk on the Corniche', meta: '11 min · with Salma', stage: 'Follow it' },
       { title: 'Taking a microbus', meta: '9 min · with Omar', stage: 'Follow it', watched: true },
+      { title: 'Bargaining at the market', meta: '10 min · with Salma', stage: 'Follow it' },
+      { title: 'A rainy day in Alexandria', meta: '12 min · with Omar', stage: 'Get it' },
       { title: 'Ramadan nights', meta: '14 min · with Salma', stage: 'Understand it' },
       { title: 'A day at a wedding', meta: '16 min · with Omar', stage: 'Understand it' }
     ];
     const list = all.filter((v) => v.stage === s.stage).map((v, i) => ({
       ...v,
       watched: !!v.watched,
+      free: i < 3,
       thumb: 'aspect-ratio: 16 / 9; border-radius: 14px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; padding: 10px; box-sizing: border-box; background: ' + (i % 2 ? '#fff4e6' : '#ffe1d6')
     }));
-    const stages = ['Hear it', 'Follow it', 'Understand it', 'Join in'].map((label) => ({
+    const stages = ['Hear it', 'Catch it', 'Follow it', 'Get it', 'Understand it', 'Join in', 'Live it'].map((label) => ({
       label,
       on: s.stage === label ? 'true' : 'false',
       pick: () => this.setState({ stage: label }),
